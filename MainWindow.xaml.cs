@@ -766,7 +766,7 @@ public partial class MainWindow : Window
             SystemProxyService.Disable();
             _clashApi.Stop();
             await _coreRunner.StopAsync(_activeTunInterfaceName);
-            await StartTunnelAsync();
+            await StartTunnelAsync(restartZapret: false);
         }
         catch (Exception ex)
         {

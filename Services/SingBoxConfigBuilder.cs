@@ -242,7 +242,7 @@ public static partial class SingBoxConfigBuilder
                 ["type"] = "urltest",
                 ["tag"] = mainProxyTag,
                 ["outbounds"] = memberTags,
-                ["url"] = "https://www.gstatic.com/generate_204",
+                ["url"] = "https://cp.cloudflare.com/generate_204",
                 ["interval"] = "3m",
                 ["tolerance"] = 50
             });
@@ -758,7 +758,9 @@ public static partial class SingBoxConfigBuilder
             ["tag"] = tag,
             ["server"] = node.Server,
             ["server_port"] = node.Port,
-            ["uuid"] = node.Uuid
+            ["uuid"] = node.Uuid,
+            ["tcp_keep_alive"] = "30s",
+            ["tcp_keep_alive_interval"] = "10s"
         };
 
         if (!string.IsNullOrWhiteSpace(node.Flow))
@@ -864,7 +866,9 @@ public static partial class SingBoxConfigBuilder
             return new Dictionary<string, object?>
             {
                 ["type"] = "grpc",
-                ["service_name"] = node.ServiceName
+                ["service_name"] = node.ServiceName,
+                ["idle_timeout"] = "15s",
+                ["ping_timeout"] = "15s"
             };
         }
 

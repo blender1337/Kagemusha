@@ -668,32 +668,58 @@ public sealed class ZapretService : IDisposable
         Directory.CreateDirectory(Path.GetDirectoryName(_vpnExcludeFilePath)!);
         var ips = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-        foreach (string host in nodes
+        List<string> hosts = nodes
             .Select(n => n.Server?.Trim() ?? string.Empty)
             .Where(s => !string.IsNullOrWhiteSpace(s))
-            .Distinct(StringComparer.OrdinalIgnoreCase))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        var toResolve = new List<string>();
+        foreach (string host in hosts)
         {
             if (IPAddress.TryParse(host, out IPAddress? parsed))
             {
                 AddIpAndSubnet(ips, parsed);
-                continue;
             }
-
-            try
+            else
             {
-                IPAddress[] resolved = await Dns.GetHostAddressesAsync(host, ct);
+                toResolve.Add(host);
+            }
+        }
+
+        if (toResolve.Count > 0)
+        {
+            using var dnsCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            dnsCts.CancelAfter(1500);
+
+            Task<IPAddress[]>[] resolveTasks = toResolve.Select(async host =>
+            {
+                try
+                {
+                    return await Dns.GetHostAddressesAsync(host, dnsCts.Token);
+                }
+                catch
+                {
+                    return Array.Empty<IPAddress>();
+                }
+            }).ToArray();
+
+            IPAddress[][] results = await Task.WhenAll(resolveTasks);
+            foreach (IPAddress[] resolved in results)
+            {
                 foreach (IPAddress ip in resolved)
                 {
                     AddIpAndSubnet(ips, ip);
                 }
             }
-            catch
-            {
-            }
         }
 
         if (ips.Count == 0)
         {
+            if (File.Exists(_vpnExcludeFilePath) && new FileInfo(_vpnExcludeFilePath).Length > 0)
+            {
+                return;
+            }
             ips.Add("127.0.0.254");
         }
 
