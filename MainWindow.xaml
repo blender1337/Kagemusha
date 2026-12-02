@@ -10,6 +10,8 @@
         WindowStartupLocation="CenterScreen"
         Background="#111318"
         Foreground="#F3F4F6"
+        UseLayoutRounding="True"
+        SnapsToDevicePixels="True"
         Closing="Window_Closing">
     <WindowChrome.WindowChrome>
         <WindowChrome CaptionHeight="38"
@@ -249,7 +251,8 @@
                                         Cursor="Help"
                                         ToolTipService.InitialShowDelay="120"
                                         ToolTipService.ShowDuration="20000"
-                                        ToolTip="Проверка состояния...">
+                                        ToolTip="Проверка состояния..."
+                                        MouseEnter="HeroRiskBadge_MouseEnter">
                                     <TextBlock x:Name="HeroRiskBadgeText"
                                                Text="!"
                                                FontSize="14"

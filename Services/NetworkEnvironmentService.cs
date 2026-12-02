@@ -10,7 +10,7 @@ namespace Kagemusha.Services;
 
 public static class NetworkEnvironmentService
 {
-    private static readonly string[] AntiCheatProcessNames =
+    private static readonly HashSet<string> AntiCheatProcessSet = new(StringComparer.OrdinalIgnoreCase)
     {
         "vgtray",
         "vgc",
@@ -120,17 +120,22 @@ public static class NetworkEnvironmentService
 
     public static List<string> DetectRunningAntiCheats()
     {
-        var found = new List<string>();
+        var found = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         try
         {
-            foreach (string name in AntiCheatProcessNames)
+            foreach (Process p in Process.GetProcesses())
             {
-                Process[] procs = Process.GetProcessesByName(name);
-                if (procs.Length > 0)
+                try
                 {
-                    found.Add(name);
+                    if (AntiCheatProcessSet.Contains(p.ProcessName))
+                    {
+                        found.Add(p.ProcessName);
+                    }
                 }
-                foreach (Process p in procs)
+                catch
+                {
+                }
+                finally
                 {
                     p.Dispose();
                 }
@@ -139,7 +144,7 @@ public static class NetworkEnvironmentService
         catch
         {
         }
-        return found;
+        return found.ToList();
     }
 
     public static (bool HasWarnings, string TooltipText) BuildRiskSummary(

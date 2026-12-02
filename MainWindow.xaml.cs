@@ -54,6 +54,7 @@ public partial class MainWindow : Window
     private int _watchdogFailures;
     private bool _isWatchdogChecking;
     private bool _startupTasksStarted;
+    private DateTime _lastRiskBadgeCheckUtc = DateTime.MinValue;
 
     public MainWindow(CoreRunnerService coreRunner, bool startMinimized = false)
     {
@@ -318,8 +319,6 @@ public partial class MainWindow : Window
         }
     }
 
-    private Storyboard? _heroPulseStoryboard;
-
     private void NavRadio_Checked(object sender, RoutedEventArgs e)
     {
         if (!IsLoaded)
@@ -384,34 +383,10 @@ public partial class MainWindow : Window
         if (active)
         {
             HeroCoreDot.Fill = new SolidColorBrush(Color.FromRgb(52, 211, 153));
-            if (_heroPulseStoryboard == null)
-            {
-                _heroPulseStoryboard = new Storyboard { RepeatBehavior = RepeatBehavior.Forever };
-                var dur = TimeSpan.FromMilliseconds(1500);
-                var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
-
-                var sx = new DoubleAnimation(0.85, 1.4, dur) { EasingFunction = ease };
-                Storyboard.SetTarget(sx, HeroPulseScale);
-                Storyboard.SetTargetProperty(sx, new PropertyPath(ScaleTransform.ScaleXProperty));
-
-                var sy = new DoubleAnimation(0.85, 1.4, dur) { EasingFunction = ease };
-                Storyboard.SetTarget(sy, HeroPulseScale);
-                Storyboard.SetTargetProperty(sy, new PropertyPath(ScaleTransform.ScaleYProperty));
-
-                var op = new DoubleAnimation(0.75, 0.0, dur) { EasingFunction = ease };
-                Storyboard.SetTarget(op, HeroPulseRing);
-                Storyboard.SetTargetProperty(op, new PropertyPath(OpacityProperty));
-
-                _heroPulseStoryboard.Children.Add(sx);
-                _heroPulseStoryboard.Children.Add(sy);
-                _heroPulseStoryboard.Children.Add(op);
-            }
-
-            _heroPulseStoryboard.Begin(this, true);
+            HeroPulseRing.Opacity = 0.45;
         }
         else
         {
-            _heroPulseStoryboard?.Stop(this);
             HeroPulseRing.Opacity = 0;
             HeroCoreDot.Fill = new SolidColorBrush(Color.FromRgb(113, 120, 136));
         }
@@ -2098,6 +2073,11 @@ public partial class MainWindow : Window
                 _ulHistory.Dequeue();
             }
 
+            if (!IsVisible || WindowState == WindowState.Minimized || ViewDashboard.Visibility != Visibility.Visible)
+            {
+                return;
+            }
+
             string perSec = LocalizationService.Pick("/с", "/s");
             string sess = LocalizationService.Pick("Сессия:", "Session:");
             DlSpeedText.Text = $"{SubscriptionInfo.FormatBytes(downBytesPerSec)}{perSec}";
@@ -2111,23 +2091,31 @@ public partial class MainWindow : Window
 
     private void UiTimer_Tick(object? sender, EventArgs e)
     {
-        FlushPendingLogs();
-
-        if (_coreRunner.IsRunning && _connectedSinceUtc.HasValue)
+        bool windowActive = IsVisible && WindowState != WindowState.Minimized;
+        if (windowActive && ViewLogs.Visibility == Visibility.Visible)
         {
-            TimeSpan elapsed = DateTime.UtcNow - _connectedSinceUtc.Value;
-            string formatted = elapsed.ToString(@"hh\:mm\:ss");
-            SessionTimerText.Text = formatted;
-            SidebarTimerText.Text = formatted;
+            FlushPendingLogs();
         }
-        else
+
+        if (windowActive)
         {
-            SessionTimerText.Text = "00:00:00";
-            SidebarTimerText.Text = "00:00:00";
+            if (_coreRunner.IsRunning && _connectedSinceUtc.HasValue)
+            {
+                TimeSpan elapsed = DateTime.UtcNow - _connectedSinceUtc.Value;
+                string formatted = elapsed.ToString(@"hh\:mm\:ss");
+                SessionTimerText.Text = formatted;
+                SidebarTimerText.Text = formatted;
+            }
+            else
+            {
+                SessionTimerText.Text = "00:00:00";
+                SidebarTimerText.Text = "00:00:00";
+            }
         }
 
         _uiPollTick++;
-        if (_coreRunner.IsRunning &&
+        if (windowActive &&
+            _coreRunner.IsRunning &&
             NavConnections.IsChecked == true &&
             !_isConnPaused &&
             _uiPollTick % 2 == 0)
@@ -2138,11 +2126,6 @@ public partial class MainWindow : Window
         if (_coreRunner.IsRunning && _settings.AutoSelectBest && _uiPollTick % 5 == 0)
         {
             _ = RefreshUrlTestActiveNodeAsync();
-        }
-
-        if (_uiPollTick % 10 == 0)
-        {
-            RefreshHeroRiskBadge();
         }
 
         if (_coreRunner.IsRunning && _settings.EnableWatchdogFailover && !_isWatchdogChecking && _uiPollTick % 15 == 0)
@@ -2433,9 +2416,18 @@ public partial class MainWindow : Window
             WindowState = WindowState.Normal;
         }
         Activate();
-        Topmost = true;
-        Topmost = false;
         Focus();
+        RenderSparkline();
+        FlushPendingLogs();
+    }
+
+    private void HeroRiskBadge_MouseEnter(object sender, System.Windows.Input.MouseEventArgs e)
+    {
+        if ((DateTime.UtcNow - _lastRiskBadgeCheckUtc).TotalSeconds >= 5)
+        {
+            _lastRiskBadgeCheckUtc = DateTime.UtcNow;
+            RefreshHeroRiskBadge();
+        }
     }
 
     private void Window_Closing(object? sender, CancelEventArgs e)
