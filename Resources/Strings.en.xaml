@@ -1,0 +1,200 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <!-- Navigation -->
+    <sys:String x:Key="Str_NavDashboard">Overview</sys:String>
+    <sys:String x:Key="Str_NavServers">Nodes</sys:String>
+    <sys:String x:Key="Str_NavRules">Rules</sys:String>
+    <sys:String x:Key="Str_NavConnections">Traffic</sys:String>
+    <sys:String x:Key="Str_NavSettings">Settings</sys:String>
+    <sys:String x:Key="Str_NavLogs">Logs</sys:String>
+
+    <!-- Header & Hero -->
+    <sys:String x:Key="Str_StatusDisconnected">Disconnected</sys:String>
+    <sys:String x:Key="Str_HeroDisconnected">Protection disabled</sys:String>
+    <sys:String x:Key="Str_HeroNoServer">No server selected — add a subscription in Nodes</sys:String>
+    <sys:String x:Key="Str_ModeTun">TUN (Whole PC)</sys:String>
+    <sys:String x:Key="Str_ModeSysProxy">System Proxy</sys:String>
+    <sys:String x:Key="Str_TestPing">Check Proxy Ping</sys:String>
+
+    <!-- Servers -->
+    <sys:String x:Key="Str_SubUpdate">Update Subscription</sys:String>
+    <sys:String x:Key="Str_PasteLink">+ Paste Link</sys:String>
+    <sys:String x:Key="Str_ImportPc">Import from PC</sys:String>
+    <sys:String x:Key="Str_ImportFile">File...</sys:String>
+    <sys:String x:Key="Str_PingAll">Ping All</sys:String>
+    <sys:String x:Key="Str_BestServer">Best Server</sys:String>
+
+    <!-- Connections -->
+    <sys:String x:Key="Str_ConnTitle">Active Connections</sys:String>
+    <sys:String x:Key="Str_ConnAll">All</sys:String>
+    <sys:String x:Key="Str_ConnPause">Pause</sys:String>
+    <sys:String x:Key="Str_ConnToProxy">To Proxy</sys:String>
+    <sys:String x:Key="Str_ConnToDirect">To Direct</sys:String>
+    <sys:String x:Key="Str_ConnBlock">Block</sys:String>
+
+    <!-- Settings -->
+    <sys:String x:Key="Str_SettingsTitle">Client Settings</sys:String>
+    <sys:String x:Key="Str_Grp1Title">1. Core: Connection, Protection &amp; Repair</sys:String>
+    <sys:String x:Key="Str_Grp1Sub">Kill Switch, Watchdog, torrent bypass, Network Doctor and core updates</sys:String>
+    <sys:String x:Key="Str_Grp2Title">2. Network: DNS Shield, WARP Chain &amp; Wi-Fi Profiles (SSID)</sys:String>
+    <sys:String x:Key="Str_Grp2Sub">DoH for direct DNS, AdBlock, TUN stack, WireGuard/WARP outbound chaining</sys:String>
+    <sys:String x:Key="Str_Grp3Title">3. Zapret &amp; Compatibility (Radmin VPN / Games)</sys:String>
+    <sys:String x:Key="Str_Grp3Sub">winws.exe strategies, Game Filter, IPSet, auto-pause and conflict avoidance</sys:String>
+    <sys:String x:Key="Str_Grp4Title">4. Interface, Language, HWID &amp; Windows</sys:String>
+    <sys:String x:Key="Str_Grp4Sub">Language (RU/EN), accent theme, autostart, hotkeys, tray and device HWID</sys:String>
+
+    <sys:String x:Key="Str_DiagCore">Diagnostics &amp; Core Update</sys:String>
+    <sys:String x:Key="Str_UpdateCore">Update sing-box</sys:String>
+    <sys:String x:Key="Str_NetworkDoctor">Repair Network</sys:String>
+    <sys:String x:Key="Str_AutoReconnect">Auto-Reconnect (automatically restore tunnel on drop)</sys:String>
+    <sys:String x:Key="Str_Watchdog">Watchdog + Auto-Failover (switch node if traffic stalls)</sys:String>
+    <sys:String x:Key="Str_KillSwitch">Kill Switch (block traffic via Firewall on unexpected VPN drop)</sys:String>
+    <sys:String x:Key="Str_ResetRule">Reset Rule</sys:String>
+    <sys:String x:Key="Str_CaptivePortal">Captive Portal Detection (skip Kill Switch on public Wi-Fi until login)</sys:String>
+    <sys:String x:Key="Str_BypassTorrents">Anti-Abuse: Route torrents (BitTorrent / qBittorrent) directly bypassing VPN</sys:String>
+    <sys:String x:Key="Str_AllowLan">Allow LAN (expose local mixed proxy port to 0.0.0.0)</sys:String>
+    <sys:String x:Key="Str_DnsShield">Smart DNS Shield (encrypt direct DNS via DoH to prevent ISP spoofing)</sys:String>
+    <sys:String x:Key="Str_AdBlock">System AdBlock (block ads and trackers via geosite-category-ads-all)</sys:String>
+    <sys:String x:Key="Str_WarpChain">WARP / WireGuard Outbound Chaining (route proxy traffic through WARP)</sys:String>
+    <sys:String x:Key="Str_SsidProfiles">Wi-Fi (SSID) Profiles — auto-apply mode per network</sys:String>
+    <sys:String x:Key="Str_BindSsid">Bind Current Wi-Fi</sys:String>
+    <sys:String x:Key="Str_LangLabel">Interface Language / Язык:</sys:String>
+    <sys:String x:Key="Str_LangAuto">Auto (Windows)</sys:String>
+    <sys:String x:Key="Str_LangRu">Русский</sys:String>
+    <sys:String x:Key="Str_LangEn">English</sys:String>
+    <sys:String x:Key="Str_FlushDns">Flush DNS Cache</sys:String>
+    <sys:String x:Key="Str_OpenData">Open Data Folder (data/)</sys:String>
+
+    <!-- Logs -->
+    <sys:String x:Key="Str_LogsTitle">sing-box Core Logs</sys:String>
+    <sys:String x:Key="Str_LogsCopy">Copy</sys:String>
+    <sys:String x:Key="Str_LogsConfig">Open config.json</sys:String>
+    <sys:String x:Key="Str_LogsClear">Clear</sys:String>
+
+    <!-- Rules View -->
+    <sys:String x:Key="Str_RulesTitle">Routing</sys:String>
+    <sys:String x:Key="Str_RulesSub">Traffic rules, applications and base filters</sys:String>
+    <sys:String x:Key="Str_RuleProfileHdr">RULE PROFILE</sys:String>
+    <sys:String x:Key="Str_TrafficModeHdr">TRAFFIC MODE</sys:String>
+    <sys:String x:Key="Str_WholePc">Whole PC</sys:String>
+    <sys:String x:Key="Str_ByRules">By Rules</sys:String>
+
+    <!-- Modal: AppsRoutingWindow -->
+    <sys:String x:Key="Str_AppsTitle">Applications</sys:String>
+    <sys:String x:Key="Str_AppsSub">VPN — via VPN • Direct — bypass VPN • Auto — no rule</sys:String>
+    <sys:String x:Key="Str_AppsAuto">Auto</sys:String>
+    <sys:String x:Key="Str_AppsDirect">Direct</sys:String>
+
+    <!-- Modal: PresetsWindow -->
+    <sys:String x:Key="Str_PresetsWinTitle">Built-in Rule Presets</sys:String>
+    <sys:String x:Key="Str_PresetsTitle">Rule Presets</sys:String>
+    <sys:String x:Key="Str_PresetsSub">Add popular services in one click</sys:String>
+    <sys:String x:Key="Str_PresetsAdd">+ Add</sys:String>
+
+    <!-- Modal: ProcessPickerWindow -->
+    <sys:String x:Key="Str_ProcWinTitle">Select Application (.exe)</sys:String>
+    <sys:String x:Key="Str_ProcTitle">Select Application</sys:String>
+    <sys:String x:Key="Str_ProcSub">Choose a running process or browse for an .exe file</sys:String>
+    <sys:String x:Key="Str_ProcBrowse">Browse .exe...</sys:String>
+
+    <!-- Modal: RuleEditorWindow -->
+    <sys:String x:Key="Str_RuleWinTitle">Routing Rule</sys:String>
+    <sys:String x:Key="Str_RuleNew">New Rule</sys:String>
+    <sys:String x:Key="Str_RuleType">Rule Type</sys:String>
+    <sys:String x:Key="Str_RuleTypeExe">Application (.exe)</sys:String>
+    <sys:String x:Key="Str_RuleTypeGeo">GeoSite (service)</sys:String>
+    <sys:String x:Key="Str_RuleTypeDom">Domain Suffix</sys:String>
+    <sys:String x:Key="Str_RuleTypeKw">Domain Keyword</sys:String>
+    <sys:String x:Key="Str_RuleTypeIp">IP / IP-CIDR</sys:String>
+    <sys:String x:Key="Str_RuleVal">Value</sys:String>
+    <sys:String x:Key="Str_RuleList">List</sys:String>
+    <sys:String x:Key="Str_RuleNameOpt">Display Name (optional)</sys:String>
+    <sys:String x:Key="Str_RuleAction">Action</sys:String>
+    <sys:String x:Key="Str_RuleActVpn">Via VPN</sys:String>
+    <sys:String x:Key="Str_RuleActDirect">Direct (No VPN)</sys:String>
+    <sys:String x:Key="Str_RuleActBlock">Block</sys:String>
+    <sys:String x:Key="Str_Cancel">Cancel</sys:String>
+    <sys:String x:Key="Str_Save">Save</sys:String>
+
+    <!-- Settings Extra -->
+    <sys:String x:Key="Str_PingModeTitle">Server Ping Mode (Incy style)</sys:String>
+    <sys:String x:Key="Str_PingTcp">TCP Ping (fast)</sys:String>
+    <sys:String x:Key="Str_PingUrl">URL-test (real proxy latency)</sys:String>
+    <sys:String x:Key="Str_LocalProxyTitle">Local Proxy (HTTP / SOCKS5)</sys:String>
+    <sys:String x:Key="Str_LocalProxySub">Mixed inbound address for manual app configuration</sys:String>
+    <sys:String x:Key="Str_Apply">Apply</sys:String>
+    <sys:String x:Key="Str_DnsTitle">DNS Provider (DoH)</sys:String>
+    <sys:String x:Key="Str_TunStackTitle">TUN Adapter Stack (for UDP / games / Discord)</sys:String>
+    <sys:String x:Key="Str_SaveWarp">Save WARP</sys:String>
+    <sys:String x:Key="Str_ThemeTitle">Interface Accent Theme</sys:String>
+    <sys:String x:Key="Str_StartTab">Startup Tab:</sys:String>
+    <sys:String x:Key="Str_ShowZapretDash">Show Zapret card on Overview tab</sys:String>
+    <sys:String x:Key="Str_SendHwid">Send HWID on subscription update (Remnawave)</sys:String>
+    <sys:String x:Key="Str_CopyHwid">Copy HWID</sys:String>
+    <sys:String x:Key="Str_HotkeyVpn">Global Hotkey Ctrl + Alt + V (toggle VPN)</sys:String>
+    <sys:String x:Key="Str_HotkeyZapret">Global Hotkey Ctrl + Alt + Z (toggle Zapret)</sys:String>
+    <sys:String x:Key="Str_TrayNotif">System Tray Notifications (Kill Switch, Reconnect, Zapret)</sys:String>
+    <sys:String x:Key="Str_Autostart">Run at Windows startup without UAC prompt (Task Scheduler)</sys:String>
+    <sys:String x:Key="Str_AutoConnect">Auto-connect VPN on application startup</sys:String>
+    <sys:String x:Key="Str_AutoUpdateSub">Auto-update subscription on startup</sys:String>
+    <sys:String x:Key="Str_MinimizeTray">Minimize to system tray when closing window</sys:String>
+
+    <!-- Dashboard Bento Cards -->
+    <sys:String x:Key="Str_DlLabel">Download (DL)</sys:String>
+    <sys:String x:Key="Str_UlLabel">Upload (UL)</sys:String>
+    <sys:String x:Key="Str_SessionZero">Session: 0 B</sys:String>
+    <sys:String x:Key="Str_SessionTime">Session Time</sys:String>
+    <sys:String x:Key="Str_ExternalIp">External VPN IP</sys:String>
+    <sys:String x:Key="Str_NotConnected">Not connected</sys:String>
+    <sys:String x:Key="Str_SparklineTitle">Real-time Speed Graph</sys:String>
+    <sys:String x:Key="Str_SubHeader">SUBSCRIPTION</sys:String>
+    <sys:String x:Key="Str_SubNotLoaded">No subscription loaded</sys:String>
+    <sys:String x:Key="Str_SubHint">Update subscription in Nodes tab to display traffic quota</sys:String>
+    <sys:String x:Key="Str_ZapretDashTitle">Zapret (YouTube / Discord)</sys:String>
+    <sys:String x:Key="Str_ZapretAutoPickShort">Auto-pick</sys:String>
+
+    <!-- Servers View -->
+    <sys:String x:Key="Str_ServersTitle">Subscription &amp; Servers</sys:String>
+    <sys:String x:Key="Str_AutoSelectBest">Auto-select fastest node (urltest)</sys:String>
+
+    <!-- Rules View Extra -->
+    <sys:String x:Key="Str_QuickAccessHdr">QUICK ACCESS</sys:String>
+    <sys:String x:Key="Str_AppsBtnSub">Pick .exe and running apps</sys:String>
+    <sys:String x:Key="Str_PresetsBtnTitle">Rule Presets</sys:String>
+    <sys:String x:Key="Str_BaseFiltersHdr">BASE FILTERS</sys:String>
+    <sys:String x:Key="Str_RuTraffic">RU Traffic</sys:String>
+    <sys:String x:Key="Str_AdBlockTitle">Ad Blocker</sys:String>
+    <sys:String x:Key="Str_ImportBtn">Import</sys:String>
+    <sys:String x:Key="Str_ExportBtn">Export</sys:String>
+    <sys:String x:Key="Str_AddRuleBtn">+ Add</sys:String>
+
+    <!-- Settings Group 3 & 4 Extra -->
+    <sys:String x:Key="Str_ZapretBuiltInTitle">Built-in zapret-discord-youtube</sys:String>
+    <sys:String x:Key="Str_ZapretUpdateBtn">Update</sys:String>
+    <sys:String x:Key="Str_ZapretAutoPickBtn">Auto-pick Strategy</sys:String>
+    <sys:String x:Key="Str_ZapretActiveStrat">Active strategy:</sys:String>
+    <sys:String x:Key="Str_ZapretUpdateIpSet">Update ipset</sys:String>
+    <sys:String x:Key="Str_ZapretLists">Lists:</sys:String>
+    <sys:String x:Key="Str_ZapretAutoUpd">Auto-update zapret-discord-youtube on startup (GitHub Flowseal)</sys:String>
+    <sys:String x:Key="Str_CompatTitle">Radmin VPN &amp; External Zapret Compatibility</sys:String>
+    <sys:String x:Key="Str_CompatCheckBtn">Check</sys:String>
+    <sys:String x:Key="Str_CompatRadmin">Radmin VPN compatibility (bypass 26.0.0.0/8, LAN and Radmin processes)</sys:String>
+    <sys:String x:Key="Str_CompatZapret">Zapret compatibility (winws.exe direct + soft TUN without strict_route)</sys:String>
+    <sys:String x:Key="Str_CompatAutoPause">Auto-pause zapret service on VPN connect (and resume on disconnect)</sys:String>
+    <sys:String x:Key="Str_ThemeCrimson">Crimson Kagemusha</sys:String>
+    <sys:String x:Key="Str_ThemeIndigo">Indigo</sys:String>
+    <sys:String x:Key="Str_ThemeEmerald">Emerald</sys:String>
+    <sys:String x:Key="Str_ThemeCyan">Titanium</sys:String>
+    <sys:String x:Key="Str_Done">Done</sys:String>
+    <sys:String x:Key="Str_Refresh">Refresh</sys:String>
+    <sys:String x:Key="Str_Select">Select</sys:String>
+    <sys:String x:Key="Str_GamesDirect">Games Direct</sys:String>
+    <sys:String x:Key="Str_BrowseExeDisk">Add .exe from disk...</sys:String>
+    <sys:String x:Key="Str_ProviderLabel">Provider:</sys:String>
+    <sys:String x:Key="Str_ProviderAdd">+ Provider</sys:String>
+    <sys:String x:Key="Str_ProviderUpdateAll">Update All</sys:String>
+    <sys:String x:Key="Str_UpdateApp">Update Kagemusha</sys:String>
+    <sys:String x:Key="Str_AutoUpdateApp">Auto-check Kagemusha updates on startup (GitHub)</sys:String>
+</ResourceDictionary>

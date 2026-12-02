@@ -1,0 +1,1710 @@
+<Window x:Class="Kagemusha.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Kagemusha — VPN Client"
+        Icon="pack://application:,,,/Resources/app.ico"
+        Width="1020"
+        Height="720"
+        MinWidth="900"
+        MinHeight="620"
+        WindowStartupLocation="CenterScreen"
+        Background="#111318"
+        Foreground="#F3F4F6"
+        Closing="Window_Closing">
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="38"
+                      ResizeBorderThickness="6"
+                      GlassFrameThickness="0"
+                      CornerRadius="12"/>
+    </WindowChrome.WindowChrome>
+
+    <Border BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1" Background="{DynamicResource WindowBgBrush}" CornerRadius="12">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+
+            <!-- TOP COMMAND HEADER (Arc / Raycast Style) -->
+            <Border Grid.Row="0"
+                    Background="{DynamicResource HeaderBgBrush}"
+                    BorderBrush="{DynamicResource CardBorderBrush}"
+                    BorderThickness="0,0,0,1"
+                    CornerRadius="12,12,0,0"
+                    Padding="18,10">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+
+                    <!-- Brand -->
+                    <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,16,0">
+                        <Image Source="pack://application:,,,/Resources/logo.png"
+                               Width="32"
+                               Height="32"
+                               RenderOptions.BitmapScalingMode="HighQuality"
+                               Margin="0,0,10,0"
+                               VerticalAlignment="Center"/>
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="Kagemusha" FontSize="15" FontWeight="Bold" Foreground="#FFFFFF"/>
+                            <TextBlock Text="v3.0" FontSize="10" Foreground="#717888" Margin="0,-1,0,0"/>
+                        </StackPanel>
+                    </StackPanel>
+
+                    <!-- Floating Pill Navigation -->
+                    <Border Grid.Column="1"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center"
+                            Background="#111318"
+                            BorderBrush="{DynamicResource CardBorderBrush}"
+                            BorderThickness="1"
+                            CornerRadius="11"
+                            Padding="4"
+                            Margin="12,0,18,0"
+                            WindowChrome.IsHitTestVisibleInChrome="True">
+                        <StackPanel Orientation="Horizontal">
+                            <RadioButton x:Name="NavDashboard" Content="{DynamicResource Str_NavDashboard}" GroupName="Nav" Style="{StaticResource NavPillStyle}" IsChecked="True" Checked="NavRadio_Checked"/>
+                            <RadioButton x:Name="NavServers" Content="{DynamicResource Str_NavServers}" GroupName="Nav" Style="{StaticResource NavPillStyle}" Checked="NavRadio_Checked"/>
+                            <RadioButton x:Name="NavRules" Content="{DynamicResource Str_NavRules}" GroupName="Nav" Style="{StaticResource NavPillStyle}" Checked="NavRadio_Checked"/>
+                            <RadioButton x:Name="NavConnections" Content="{DynamicResource Str_NavConnections}" GroupName="Nav" Style="{StaticResource NavPillStyle}" Checked="NavRadio_Checked"/>
+                            <RadioButton x:Name="NavSettings" Content="{DynamicResource Str_NavSettings}" GroupName="Nav" Style="{StaticResource NavPillStyle}" Checked="NavRadio_Checked"/>
+                            <RadioButton x:Name="NavLogs" Content="{DynamicResource Str_NavLogs}" GroupName="Nav" Style="{StaticResource NavPillStyle}" Checked="NavRadio_Checked"/>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Status Chip + Window Controls -->
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" WindowChrome.IsHitTestVisibleInChrome="True">
+                        <Border Background="#111318"
+                                BorderBrush="{DynamicResource CardBorderBrush}"
+                                BorderThickness="1"
+                                CornerRadius="9"
+                                Padding="10,5"
+                                Margin="0,0,10,0"
+                                VerticalAlignment="Center">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <Ellipse x:Name="SidebarStatusDot" Width="8" Height="8" Fill="#717888" Margin="0,0,7,0" VerticalAlignment="Center"/>
+                                <TextBlock x:Name="SidebarStatusText" Text="Отключено" FontSize="11.5" FontWeight="SemiBold" Foreground="#D1D5DB" VerticalAlignment="Center"/>
+                                <TextBlock Text=" · " FontSize="11.5" Foreground="#4B5563" VerticalAlignment="Center"/>
+                                <TextBlock x:Name="SidebarModeText" Text="TUN" FontSize="11" Foreground="#717888" VerticalAlignment="Center"/>
+                                <TextBlock Text=" · " FontSize="11.5" Foreground="#4B5563" VerticalAlignment="Center"/>
+                                <TextBlock x:Name="SidebarTimerText" Text="00:00:00" FontFamily="Consolas" FontSize="11" Foreground="#9CA3AF" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Border>
+
+                        <Button Content="—" Style="{StaticResource SmallIconButton}" Background="Transparent" BorderThickness="0" Width="30" Height="28" Margin="0,0,2,0" Click="MinimizeWindow_Click" ToolTip="Свернуть"/>
+                        <Button Content="□" Style="{StaticResource SmallIconButton}" Background="Transparent" BorderThickness="0" Width="30" Height="28" Margin="0,0,2,0" Click="MaximizeWindow_Click" ToolTip="Развернуть"/>
+                        <Button Content="✕" Style="{StaticResource SmallIconButton}" Background="Transparent" BorderThickness="0" Foreground="#D1D5DB" Width="30" Height="28" Click="CloseWindow_Click" ToolTip="Закрыть"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- Main Content Views -->
+            <Grid Grid.Row="1" Margin="22,18,22,20">
+
+            <!-- VIEW 1: DASHBOARD -->
+            <ScrollViewer x:Name="ViewDashboard" VerticalScrollBarVisibility="Auto">
+                <StackPanel>
+                    <!-- Fatal Core Error Banner -->
+                    <Border x:Name="CoreErrorBanner"
+                            Visibility="Collapsed"
+                            Background="#2E1419"
+                            BorderBrush="#FF4757"
+                            BorderThickness="1"
+                            CornerRadius="10"
+                            Padding="12,9"
+                            Margin="0,0,0,12">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock x:Name="CoreErrorText"
+                                       Grid.Column="0"
+                                       FontSize="12"
+                                       Foreground="#FECACA"
+                                       TextWrapping="Wrap"
+                                       VerticalAlignment="Center"/>
+                            <Button Grid.Column="1"
+                                    Content="✕"
+                                    Style="{StaticResource SmallIconButton}"
+                                    Foreground="#FECACA"
+                                    BorderBrush="#7F1D1D"
+                                    Margin="10,0,0,0"
+                                    VerticalAlignment="Top"
+                                    Click="CloseCoreError_Click"/>
+                        </Grid>
+                    </Border>
+
+                    <!-- Companion Software Status Strip (Radmin / Zapret) -->
+                    <Border x:Name="CompatBanner"
+                            Visibility="Collapsed"
+                            Background="#13222E"
+                            BorderBrush="#294D6B"
+                            BorderThickness="1"
+                            CornerRadius="10"
+                            Padding="12,8"
+                            Margin="0,0,0,12">
+                        <TextBlock x:Name="CompatBannerText"
+                                   FontSize="12"
+                                   Foreground="#BAE6FD"
+                                   TextWrapping="Wrap"/>
+                    </Border>
+
+                    <!-- Hero Connection Card (Bento Top) -->
+                    <Border Background="{DynamicResource CardBgBrush}"
+                            BorderBrush="{DynamicResource CardBorderBrush}"
+                            BorderThickness="1"
+                            CornerRadius="14"
+                            Padding="22,20"
+                            Margin="0,0,0,14">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+
+                            <!-- Left: Animated Status + Node + Mode Chips -->
+                            <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,22,0">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,0,6">
+                                    <!-- Animated Pulse Status Ring -->
+                                    <Grid Width="26" Height="26" Margin="0,0,10,0" VerticalAlignment="Center">
+                                        <Ellipse x:Name="HeroPulseRing"
+                                                 Width="22"
+                                                 Height="22"
+                                                 Stroke="#34D399"
+                                                 StrokeThickness="2"
+                                                 Opacity="0"
+                                                 RenderTransformOrigin="0.5,0.5">
+                                            <Ellipse.RenderTransform>
+                                                <ScaleTransform x:Name="HeroPulseScale" ScaleX="1" ScaleY="1"/>
+                                            </Ellipse.RenderTransform>
+                                        </Ellipse>
+                                        <Ellipse x:Name="HeroCoreDot"
+                                                 Width="10"
+                                                 Height="10"
+                                                 Fill="#717888"
+                                                 HorizontalAlignment="Center"
+                                                 VerticalAlignment="Center"/>
+                                    </Grid>
+                                    <TextBlock x:Name="HeroStatusText"
+                                               Text="Защита отключена"
+                                               FontSize="22"
+                                               FontWeight="Bold"
+                                               Foreground="#FFFFFF"
+                                               VerticalAlignment="Center"/>
+                                    <Button x:Name="TestProxyPingButton"
+                                            Content="Проверить VLESS-пинг"
+                                            Style="{StaticResource GhostButton}"
+                                            Margin="12,0,0,0"
+                                            VerticalAlignment="Center"
+                                            Visibility="Collapsed"
+                                            Click="TestProxyPingButton_Click"/>
+                                </StackPanel>
+
+                                <StackPanel Orientation="Horizontal" Margin="0,2,0,14" VerticalAlignment="Center">
+                                    <Border x:Name="HeroFlagBorder"
+                                            Width="26"
+                                            Height="18"
+                                            CornerRadius="3"
+                                            BorderBrush="#2E3544"
+                                            BorderThickness="1"
+                                            ClipToBounds="True"
+                                            Margin="0,0,8,0"
+                                            VerticalAlignment="Center"
+                                            Visibility="Collapsed">
+                                        <Image x:Name="HeroFlagImage" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality"/>
+                                    </Border>
+                                    <TextBlock x:Name="HeroNodeText"
+                                               Text="Сервер не выбран — добавьте подписку во вкладке «Узлы»"
+                                               FontSize="13"
+                                               Foreground="#9CA3AF"
+                                               VerticalAlignment="Center"
+                                               TextTrimming="CharacterEllipsis"/>
+                                </StackPanel>
+
+                                <!-- Compact Transport & Routing Mode Chips -->
+                                <WrapPanel Orientation="Horizontal">
+                                    <RadioButton x:Name="ConnModeTunRadio" Content="{DynamicResource Str_ModeTun}" GroupName="ConnMode" Style="{StaticResource PillRadioStyle}" Checked="ConnModeRadio_Checked"/>
+                                    <RadioButton x:Name="ConnModeSysProxyRadio" Content="{DynamicResource Str_ModeSysProxy}" GroupName="ConnMode" Style="{StaticResource PillRadioStyle}" Checked="ConnModeRadio_Checked"/>
+                                    <Border Width="1" Height="18" Background="#262C38" Margin="4,0,10,0" VerticalAlignment="Center"/>
+                                    <RadioButton x:Name="ModeWhitelistRadio" Content="Whitelist" GroupName="RoutingMode" Style="{StaticResource PillRadioStyle}" Checked="ModeRadio_Checked"/>
+                                    <RadioButton x:Name="ModeBlacklistRadio" Content="Blacklist" GroupName="RoutingMode" Style="{StaticResource PillRadioStyle}" Checked="ModeRadio_Checked"/>
+                                    <RadioButton x:Name="ModeGlobalRadio" Content="Global" GroupName="RoutingMode" Style="{StaticResource PillRadioStyle}" Checked="ModeRadio_Checked" Margin="0"/>
+                                </WrapPanel>
+                            </StackPanel>
+
+                            <!-- Right: Risk Indicator + Modern Action Capsule Button -->
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                <Border x:Name="HeroRiskBadge"
+                                        Width="32"
+                                        Height="32"
+                                        CornerRadius="16"
+                                        Background="#1B212C"
+                                        BorderBrush="#334155"
+                                        BorderThickness="1"
+                                        Margin="0,0,10,0"
+                                        VerticalAlignment="Center"
+                                        Cursor="Help"
+                                        ToolTipService.InitialShowDelay="120"
+                                        ToolTipService.ShowDuration="20000"
+                                        ToolTip="Проверка состояния...">
+                                    <TextBlock x:Name="HeroRiskBadgeText"
+                                               Text="!"
+                                               FontSize="14"
+                                               FontWeight="Bold"
+                                               Foreground="#9CA3AF"
+                                               HorizontalAlignment="Center"
+                                               VerticalAlignment="Center"/>
+                                </Border>
+                                <Button x:Name="HeroConnectButton"
+                                        MinWidth="170"
+                                        Height="54"
+                                        VerticalAlignment="Center"
+                                        Cursor="Hand"
+                                        Click="ConnectButton_Click">
+                                <Button.Template>
+                                    <ControlTemplate TargetType="Button">
+                                        <Border x:Name="btnBg"
+                                                Background="#12151B"
+                                                BorderBrush="{TemplateBinding BorderBrush}"
+                                                BorderThickness="1.5"
+                                                CornerRadius="12"
+                                                Padding="20,0">
+                                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                <Path Data="M12,3 L12,11 M18.36,6.64 A9,9 0 1,1 5.64,6.64"
+                                                      Stroke="{TemplateBinding Foreground}"
+                                                      StrokeThickness="2.2"
+                                                      StrokeStartLineCap="Round"
+                                                      StrokeEndLineCap="Round"
+                                                      Width="18"
+                                                      Height="18"
+                                                      Stretch="Uniform"
+                                                      Margin="0,0,10,0"/>
+                                                <TextBlock Text="{TemplateBinding Content}"
+                                                           FontSize="14"
+                                                           FontWeight="SemiBold"
+                                                           Foreground="{TemplateBinding Foreground}"
+                                                           VerticalAlignment="Center"/>
+                                            </StackPanel>
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="btnBg" Property="Background" Value="#1E232D"/>
+                                            </Trigger>
+                                            <Trigger Property="IsEnabled" Value="False">
+                                                <Setter TargetName="btnBg" Property="Opacity" Value="0.5"/>
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </Button.Template>
+                                </Button>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <!-- 4 Stats Cards -->
+                    <Grid Margin="0,0,0,16">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="12"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="12"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="12"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+
+                        <Border Grid.Column="0" Background="{DynamicResource CardBgBrush}" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1" CornerRadius="12" Padding="14">
+                            <StackPanel>
+                                <TextBlock Text="{DynamicResource Str_DlLabel}" FontSize="11.5" Foreground="#717888"/>
+                                <TextBlock x:Name="DlSpeedText" Text="0 B/s" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}" Margin="0,4,0,2"/>
+                                <TextBlock x:Name="DlSessionText" Text="{DynamicResource Str_SessionZero}" FontSize="11.5" Foreground="#9CA3AF"/>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Grid.Column="2" Background="{DynamicResource CardBgBrush}" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1" CornerRadius="12" Padding="14">
+                            <StackPanel>
+                                <TextBlock Text="{DynamicResource Str_UlLabel}" FontSize="11.5" Foreground="#717888"/>
+                                <TextBlock x:Name="UlSpeedText" Text="0 B/s" FontSize="18" FontWeight="Bold" Foreground="#B388FF" Margin="0,4,0,2"/>
+                                <TextBlock x:Name="UlSessionText" Text="{DynamicResource Str_SessionZero}" FontSize="11.5" Foreground="#9CA3AF"/>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Grid.Column="4" Background="{DynamicResource CardBgBrush}" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1" CornerRadius="12" Padding="14">
+                            <StackPanel>
+                                <TextBlock Text="{DynamicResource Str_SessionTime}" FontSize="11.5" Foreground="#717888"/>
+                                <TextBlock x:Name="SessionTimerText" Text="00:00:00" FontFamily="Consolas" FontSize="18" FontWeight="Bold" Foreground="#F3F4F6" Margin="0,4,0,2"/>
+                                <TextBlock x:Name="RulesSummaryText" Text="0" FontSize="11.5" Foreground="#9CA3AF"/>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Grid.Column="6" Background="{DynamicResource CardBgBrush}" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1" CornerRadius="12" Padding="14">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
+                                <Grid Grid.Row="0">
+                                    <TextBlock Text="{DynamicResource Str_ExternalIp}" FontSize="11.5" Foreground="#717888" VerticalAlignment="Center"/>
+                                    <Button x:Name="RefreshIpButton"
+                                            Content="↻"
+                                            Style="{StaticResource SmallIconButton}"
+                                            HorizontalAlignment="Right"
+                                            Padding="5,1"
+                                            Click="RefreshIpButton_Click"
+                                            ToolTip="Check IP via tunnel"/>
+                                </Grid>
+                                <TextBlock x:Name="ExitIpText" Grid.Row="1" Text="—" FontFamily="Consolas" FontSize="15" FontWeight="Bold" Foreground="#38BDF8" Margin="0,4,0,2"/>
+                                <TextBlock x:Name="ExitLocationText" Grid.Row="2" Text="{DynamicResource Str_NotConnected}" FontSize="11.5" Foreground="#9CA3AF" TextTrimming="CharacterEllipsis"/>
+                            </Grid>
+                        </Border>
+                    </Grid>
+
+                    <!-- Bottom Bento Row: Sparkline + Subscription Side-by-Side -->
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="14"/>
+                            <ColumnDefinition Width="340"/>
+                        </Grid.ColumnDefinitions>
+
+                        <!-- Live Traffic Sparkline -->
+                        <Border Grid.Column="0"
+                                Background="{DynamicResource CardBgBrush}"
+                                BorderBrush="{DynamicResource CardBorderBrush}"
+                                BorderThickness="1"
+                                CornerRadius="12"
+                                Padding="16">
+                            <StackPanel>
+                                <Grid Margin="0,0,0,8">
+                                    <TextBlock Text="{DynamicResource Str_SparklineTitle}" FontSize="13" FontWeight="SemiBold" Foreground="#D1D5DB"/>
+                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                        <Ellipse Width="8" Height="8" Fill="{DynamicResource AccentBrush}" Margin="0,0,5,0"/>
+                                        <TextBlock Text="DL" FontSize="11.5" Foreground="#9CA3AF" Margin="0,0,12,0"/>
+                                        <Ellipse Width="8" Height="8" Fill="#B388FF" Margin="0,0,5,0"/>
+                                        <TextBlock Text="UL" FontSize="11.5" Foreground="#9CA3AF"/>
+                                    </StackPanel>
+                                </Grid>
+                                <Border Background="#12151B" BorderBrush="#212833" BorderThickness="1" CornerRadius="8" Padding="6">
+                                    <Canvas x:Name="TrafficCanvas" Height="92" ClipToBounds="True" SizeChanged="TrafficCanvas_SizeChanged">
+                                        <Polyline x:Name="UploadSparkline" Stroke="#B388FF" StrokeThickness="1.6"/>
+                                        <Polyline x:Name="DownloadSparkline" Stroke="{DynamicResource AccentBrush}" StrokeThickness="2"/>
+                                    </Canvas>
+                                </Border>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Subscription Info Card -->
+                        <Border x:Name="SubInfoCard"
+                                Grid.Column="2"
+                                Background="{DynamicResource CardBgBrush}"
+                                BorderBrush="{DynamicResource CardBorderBrush}"
+                                BorderThickness="1"
+                                CornerRadius="12"
+                                Padding="16">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="*"/>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
+                                <TextBlock Grid.Row="0" Text="{DynamicResource Str_SubHeader}" FontSize="10.5" FontWeight="Bold" Foreground="#717888" Margin="0,0,0,8"/>
+                                <Grid Grid.Row="1" Margin="0,0,0,10">
+                                    <TextBlock x:Name="SubTitleText" Text="{DynamicResource Str_SubNotLoaded}" FontSize="14" FontWeight="SemiBold" Foreground="#F3F4F6" TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock x:Name="SubExpireText" Text="—" FontSize="12" Foreground="#9CA3AF" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                </Grid>
+                                <ProgressBar x:Name="SubProgressBar" Grid.Row="2" Minimum="0" Maximum="100" Value="0" VerticalAlignment="Center" Margin="0,0,0,10"/>
+                                <TextBlock x:Name="SubUsageText" Grid.Row="3" Text="{DynamicResource Str_SubHint}" FontSize="11.5" Foreground="#9CA3AF" TextWrapping="Wrap"/>
+                            </Grid>
+                        </Border>
+                    </Grid>
+
+                    <!-- Built-in Zapret Card (Independent Toggle) -->
+                    <Border x:Name="ZapretDashboardCard"
+                            Background="{DynamicResource CardBgBrush}"
+                            BorderBrush="{DynamicResource CardBorderBrush}"
+                            BorderThickness="1"
+                            CornerRadius="12"
+                            Padding="16,12"
+                            Margin="0,14,0,0">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+
+                            <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Ellipse x:Name="ZapretStatusDot" Width="8" Height="8" Fill="#717888" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                                    <TextBlock Text="Zapret (YouTube / Discord)" FontSize="13.5" FontWeight="SemiBold" Foreground="#FFFFFF" VerticalAlignment="Center"/>
+                                    <Border Background="#12151B" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1" CornerRadius="6" Padding="7,2" Margin="10,0,0,0" VerticalAlignment="Center">
+                                        <TextBlock x:Name="ZapretVersionBadge" Text="Не скачан" FontSize="10.5" Foreground="#9CA3AF"/>
+                                    </Border>
+                                </StackPanel>
+                                <TextBlock x:Name="ZapretDashStatusText"
+                                           Text="Выключен · работает независимо от VPN с исключением серверов"
+                                           FontSize="11.5"
+                                           Foreground="#717888"
+                                           Margin="0,3,0,0"/>
+                            </StackPanel>
+
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                <Button x:Name="ZapretDashAutoPickBtn"
+                                        Content="{DynamicResource Str_ZapretAutoPickShort}"
+                                        Style="{StaticResource GhostButton}"
+                                        Margin="0,0,12,0"
+                                        Click="ZapretAutoPick_Click"/>
+                                <CheckBox x:Name="ZapretDashToggle"
+                                          Style="{StaticResource ToggleSwitchStyle}"
+                                          VerticalAlignment="Center"
+                                          Click="ZapretToggle_Click"/>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- VIEW 2: SERVERS & SUBSCRIPTION -->
+            <Grid x:Name="ViewServers" Visibility="Collapsed" KeyDown="ViewServers_KeyDown">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+
+                <Grid Grid.Row="0" Margin="0,0,0,12">
+                    <TextBlock Text="{DynamicResource Str_ServersTitle}" FontSize="20" FontWeight="Bold" Foreground="#FFFFFF" VerticalAlignment="Center"/>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                        <CheckBox x:Name="AutoSelectCheck"
+                                  Content="{DynamicResource Str_AutoSelectBest}"
+                                  Style="{StaticResource ToggleSwitchStyle}"
+                                  Click="AutoSelectCheck_Click"/>
+                    </StackPanel>
+                </Grid>
+
+                <!-- Subscription Bar + Multi-Provider + Manual Paste -->
+                <Border Grid.Row="1" Background="{DynamicResource CardBgBrush}" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1" CornerRadius="12" Padding="14" Margin="0,0,0,12">
+                    <StackPanel>
+                        <Grid Margin="0,0,0,10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="{DynamicResource Str_ProviderLabel}" FontSize="12.5" Foreground="#9CA3AF" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                            <ComboBox x:Name="ProviderCombo" Grid.Column="1" Margin="0,0,8,0" SelectionChanged="ProviderCombo_SelectionChanged"/>
+                            <Button Grid.Column="2" Content="{DynamicResource Str_ProviderAdd}" Style="{StaticResource GhostButton}" Margin="0,0,6,0" Click="AddProvider_Click"/>
+                            <Button x:Name="RefreshAllProvidersBtn" Grid.Column="3" Content="{DynamicResource Str_ProviderUpdateAll}" Style="{StaticResource GhostButton}" Margin="0,0,6,0" Click="RefreshAllProviders_Click"/>
+                            <Button x:Name="DeleteProviderBtn" Grid.Column="4" Content="✕" Style="{StaticResource SmallIconButton}" Foreground="#FF4757" Click="DeleteProvider_Click"/>
+                        </Grid>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBox x:Name="SubscriptionUrlBox"
+                                     Grid.Column="0"
+                                     Margin="0,0,8,0"
+                                     Tag="URL (https://...)"
+                                     LostFocus="SubscriptionUrlBox_LostFocus"/>
+                            <Button x:Name="RefreshSubButton"
+                                    Grid.Column="1"
+                                    Content="{DynamicResource Str_SubUpdate}"
+                                    Style="{StaticResource PrimaryButton}"
+                                    Margin="0,0,8,0"
+                                    Click="RefreshSubButton_Click"/>
+                            <Button Grid.Column="2"
+                                    Content="{DynamicResource Str_PasteLink}"
+                                    Margin="0,0,8,0"
+                                    Click="PasteVlessButton_Click"/>
+                            <Button Grid.Column="3"
+                                    Content="{DynamicResource Str_ImportPc}"
+                                    Style="{StaticResource GhostButton}"
+                                    Margin="0,0,8,0"
+                                    Click="ImportFromClients_Click"/>
+                            <Button Grid.Column="4"
+                                    Content="{DynamicResource Str_ImportFile}"
+                                    Style="{StaticResource GhostButton}"
+                                    Click="ImportFromFile_Click"/>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <!-- Warning Banner -->
+                <Border x:Name="SubWarningBanner"
+                        Grid.Row="2"
+                        Visibility="Collapsed"
+                        Background="#2A2013"
+                        BorderBrush="#FBC531"
+                        BorderThickness="1"
+                        CornerRadius="10"
+                        Padding="12,9"
+                        Margin="0,0,0,12">
+                    <TextBlock x:Name="SubWarningText"
+                               Foreground="#FDE68A"
+                               FontSize="12.5"
+                               TextWrapping="Wrap"/>
+                </Border>
+
+                <!-- Search & Ping Actions -->
+                <Grid Grid.Row="3" Margin="0,0,0,10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBox x:Name="ServerSearchBox"
+                             Grid.Column="0"
+                             Margin="0,0,10,0"
+                             Tag="Поиск серверов по имени или адресу..."
+                             TextChanged="ServerSearchBox_TextChanged"/>
+                    <Button x:Name="PingAllButton"
+                            Grid.Column="1"
+                            Content="{DynamicResource Str_PingAll}"
+                            Margin="0,0,8,0"
+                            Click="PingAllButton_Click"/>
+                    <Button x:Name="BestServerButton"
+                            Grid.Column="2"
+                            Content="{DynamicResource Str_BestServer}"
+                            Style="{StaticResource PrimaryButton}"
+                            Click="BestServerButton_Click"/>
+                </Grid>
+
+                <!-- Server Cards 2-Column Bento Grid -->
+                <ListBox x:Name="NodesList"
+                         Grid.Row="4"
+                         Background="Transparent"
+                         BorderThickness="0"
+                         HorizontalContentAlignment="Stretch"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                         SelectionChanged="NodesList_SelectionChanged">
+                    <ListBox.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <UniformGrid Columns="2" VerticalAlignment="Top"/>
+                        </ItemsPanelTemplate>
+                    </ListBox.ItemsPanel>
+                    <ListBox.ItemContainerStyle>
+                        <Style TargetType="ListBoxItem">
+                            <Setter Property="Padding" Value="0"/>
+                            <Setter Property="Margin" Value="0,0,10,10"/>
+                            <Setter Property="Background" Value="Transparent"/>
+                            <Setter Property="Template">
+                                <Setter.Value>
+                                    <ControlTemplate TargetType="ListBoxItem">
+                                        <Border x:Name="card"
+                                                Background="{DynamicResource CardBgBrush}"
+                                                BorderBrush="{DynamicResource CardBorderBrush}"
+                                                BorderThickness="1.5"
+                                                CornerRadius="12"
+                                                Padding="14,12"
+                                                Cursor="Hand"
+                                                RenderTransformOrigin="0.5,0.5">
+                                            <Border.RenderTransform>
+                                                <ScaleTransform x:Name="cardScale" ScaleX="1" ScaleY="1"/>
+                                            </Border.RenderTransform>
+                                            <ContentPresenter/>
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Trigger.EnterActions>
+                                                    <BeginStoryboard>
+                                                        <Storyboard>
+                                                            <DoubleAnimation Storyboard.TargetName="cardScale" Storyboard.TargetProperty="ScaleX" To="1.015" Duration="0:0:0.12">
+                                                                <DoubleAnimation.EasingFunction>
+                                                                    <CubicEase EasingMode="EaseOut"/>
+                                                                </DoubleAnimation.EasingFunction>
+                                                            </DoubleAnimation>
+                                                            <DoubleAnimation Storyboard.TargetName="cardScale" Storyboard.TargetProperty="ScaleY" To="1.015" Duration="0:0:0.12">
+                                                                <DoubleAnimation.EasingFunction>
+                                                                    <CubicEase EasingMode="EaseOut"/>
+                                                                </DoubleAnimation.EasingFunction>
+                                                            </DoubleAnimation>
+                                                        </Storyboard>
+                                                    </BeginStoryboard>
+                                                </Trigger.EnterActions>
+                                                <Trigger.ExitActions>
+                                                    <BeginStoryboard>
+                                                        <Storyboard>
+                                                            <DoubleAnimation Storyboard.TargetName="cardScale" Storyboard.TargetProperty="ScaleX" To="1" Duration="0:0:0.12"/>
+                                                            <DoubleAnimation Storyboard.TargetName="cardScale" Storyboard.TargetProperty="ScaleY" To="1" Duration="0:0:0.12"/>
+                                                        </Storyboard>
+                                                    </BeginStoryboard>
+                                                </Trigger.ExitActions>
+                                                <Setter TargetName="card" Property="Background" Value="#1E232D"/>
+                                            </Trigger>
+                                            <Trigger Property="IsSelected" Value="True">
+                                                <Setter TargetName="card" Property="Background" Value="{DynamicResource AccentTintBrush}"/>
+                                                <Setter TargetName="card" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </Setter.Value>
+                            </Setter>
+                        </Style>
+                    </ListBox.ItemContainerStyle>
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+
+                                <!-- Favorite Star -->
+                                <Button Grid.Column="0"
+                                        Content="{Binding StarLabel}"
+                                        Foreground="{Binding StarColorHex, Converter={StaticResource HexToBrush}}"
+                                        Background="Transparent"
+                                        BorderThickness="0"
+                                        FontSize="16"
+                                        Padding="4,2"
+                                        Margin="0,0,8,0"
+                                        VerticalAlignment="Center"
+                                        Click="ToggleFavorite_Click"
+                                        ToolTip="Закрепить в избранном"/>
+
+                                <!-- Flag -->
+                                <Border Grid.Column="1"
+                                        Width="34"
+                                        Height="23"
+                                        CornerRadius="4"
+                                        BorderBrush="#2E3544"
+                                        BorderThickness="1"
+                                        ClipToBounds="True"
+                                        VerticalAlignment="Center"
+                                        Margin="0,0,12,0">
+                                    <Image Source="{Binding FlagIcon}" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality"/>
+                                </Border>
+
+                                <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding DisplayName}"
+                                               FontSize="14"
+                                               FontWeight="SemiBold"
+                                               Foreground="#FFFFFF"/>
+                                    <TextBlock Text="{Binding EndpointLabel}"
+                                               FontFamily="Consolas"
+                                               FontSize="11.5"
+                                               Foreground="#717888"
+                                               Margin="0,3,0,0"/>
+                                </StackPanel>
+
+                                <Border Grid.Column="3"
+                                        Visibility="{Binding IsManual, Converter={StaticResource BoolToVis}}"
+                                        Background="#1A1928"
+                                        BorderBrush="#6D28D9"
+                                        BorderThickness="1"
+                                        CornerRadius="6"
+                                        Padding="7,3"
+                                        VerticalAlignment="Center"
+                                        Margin="0,0,8,0">
+                                    <TextBlock Text="РУЧНОЙ" FontSize="10" FontWeight="Bold" Foreground="#C4B5FD"/>
+                                </Border>
+
+                                <Border Grid.Column="4"
+                                        Background="#12151B"
+                                        BorderBrush="{DynamicResource CardBorderBrush}"
+                                        BorderThickness="1"
+                                        CornerRadius="6"
+                                        Padding="8,4"
+                                        VerticalAlignment="Center"
+                                        Margin="0,0,10,0">
+                                    <TextBlock Text="{Binding MetaBadge}"
+                                               FontSize="11"
+                                               FontWeight="SemiBold"
+                                               Foreground="#B388FF"/>
+                                </Border>
+
+                                <Border Grid.Column="5"
+                                        Background="#12151B"
+                                        BorderBrush="{Binding PingColorHex, Converter={StaticResource HexToBrush}}"
+                                        BorderThickness="1"
+                                        CornerRadius="6"
+                                        Padding="10,4"
+                                        MinWidth="68"
+                                        VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding PingLabel}"
+                                               FontFamily="Consolas"
+                                               FontSize="12"
+                                               FontWeight="SemiBold"
+                                               Foreground="{Binding PingColorHex, Converter={StaticResource HexToBrush}}"
+                                               HorizontalAlignment="Center"/>
+                                </Border>
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </Grid>
+
+            <!-- VIEW 3: FRIENDLY ROUTING & SPLIT TUNNELING -->
+            <Grid x:Name="ViewRules" Visibility="Collapsed">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+
+                <!-- Header -->
+                <StackPanel Grid.Row="0" Margin="0,0,0,14">
+                    <TextBlock Text="{DynamicResource Str_RulesTitle}" FontSize="21" FontWeight="Bold" Foreground="#FFFFFF"/>
+                    <TextBlock Text="{DynamicResource Str_RulesSub}" FontSize="12" Foreground="#717888" Margin="0,2,0,0"/>
+                </StackPanel>
+
+                <!-- Two-Column Split Body -->
+                <Grid Grid.Row="1">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="290"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+
+                    <!-- LEFT PANEL: Profile, Mode, Quick Tools, System Toggles -->
+                    <StackPanel Grid.Column="0" Margin="0,0,14,0" VerticalAlignment="Top">
+                        <!-- Rule Profile Card -->
+                        <Border Background="{DynamicResource CardBgBrush}" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1" CornerRadius="12" Padding="12" Margin="0,0,0,10">
+                            <StackPanel>
+                                <TextBlock Text="{DynamicResource Str_RuleProfileHdr}" FontSize="10.5" FontWeight="Bold" Foreground="#717888" Margin="0,0,0,8"/>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <ComboBox x:Name="RuleProfileCombo" Grid.Column="0" Margin="0,0,6,0" SelectionChanged="RuleProfileCombo_SelectionChanged"/>
+                                    <Button Grid.Column="1" Content="+" Style="{StaticResource SmallIconButton}" Margin="0,0,4,0" Click="CreateRuleProfile_Click" ToolTip="Создать новый профиль правил"/>
+                                    <Button x:Name="DeleteRuleProfileBtn" Grid.Column="2" Content="✕" Style="{StaticResource SmallIconButton}" Foreground="#FF4757" Click="DeleteRuleProfile_Click" ToolTip="Удалить текущий профиль"/>
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Mode Segment Card -->
+                        <Border Background="{DynamicResource CardBgBrush}" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1" CornerRadius="12" Padding="12" Margin="0,0,0,10">
+                            <StackPanel>
+                                <TextBlock Text="{DynamicResource Str_TrafficModeHdr}" FontSize="10.5" FontWeight="Bold" Foreground="#717888" Margin="0,0,0,8"/>
+                                <Border Background="#12151B" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1" CornerRadius="9" Padding="3">
+                                    <UniformGrid Columns="2">
+                                        <RadioButton x:Name="RulesModeGlobalCard"
+                                                     GroupName="RulesTopMode"
+                                                     Cursor="Hand"
+                                                     Checked="RulesTopMode_Checked">
+                                            <RadioButton.Template>
+                                                <ControlTemplate TargetType="RadioButton">
+                                                    <Border x:Name="seg" Background="Transparent" CornerRadius="7" Padding="8,7">
+                                                        <TextBlock x:Name="lbl" Text="{DynamicResource Str_WholePc}" FontSize="12.5" FontWeight="SemiBold" Foreground="#9CA3AF" HorizontalAlignment="Center"/>
+                                                    </Border>
+                                                    <ControlTemplate.Triggers>
+                                                        <Trigger Property="IsChecked" Value="True">
+                                                            <Setter TargetName="seg" Property="Background" Value="{DynamicResource AccentTintBrush}"/>
+                                                            <Setter TargetName="lbl" Property="Foreground" Value="{DynamicResource AccentBrush}"/>
+                                                        </Trigger>
+                                                    </ControlTemplate.Triggers>
+                                                </ControlTemplate>
+                                            </RadioButton.Template>
+                                        </RadioButton>
+
+                                        <RadioButton x:Name="RulesModeAppsCard"
+                                                     GroupName="RulesTopMode"
+                                                     Cursor="Hand"
+                                                     Checked="RulesTopMode_Checked">
+                                            <RadioButton.Template>
+                                                <ControlTemplate TargetType="RadioButton">
+                                                    <Border x:Name="seg" Background="Transparent" CornerRadius="7" Padding="8,7">
+                                                        <TextBlock x:Name="lbl" Text="{DynamicResource Str_ByRules}" FontSize="12.5" FontWeight="SemiBold" Foreground="#9CA3AF" HorizontalAlignment="Center"/>
+                                                    </Border>
+                                                    <ControlTemplate.Triggers>
+                                                        <Trigger Property="IsChecked" Value="True">
+                                                            <Setter TargetName="seg" Property="Background" Value="{DynamicResource AccentTintBrush}"/>
+                                                            <Setter TargetName="lbl" Property="Foreground" Value="{DynamicResource AccentBrush}"/>
+                                                        </Trigger>
+                                                    </ControlTemplate.Triggers>
+                                                </ControlTemplate>
+                                            </RadioButton.Template>
+                                        </RadioButton>
+                                    </UniformGrid>
+                                </Border>
+                                <TextBlock x:Name="RulesModeHintText"
+                                           Text="Whitelist · только выбранные"
+                                           FontSize="11"
+                                           Foreground="#717888"
+                                           Margin="2,8,2,0"
+                                           TextWrapping="Wrap"/>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Quick Tools Card -->
+                        <Border Background="{DynamicResource CardBgBrush}" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1" CornerRadius="12" Padding="12" Margin="0,0,0,10">
+                            <StackPanel>
+                                <TextBlock Text="{DynamicResource Str_QuickAccessHdr}" FontSize="10.5" FontWeight="Bold" Foreground="#717888" Margin="0,0,0,8"/>
+
+                                <Button Click="OpenAppsRouting_Click"
+                                        HorizontalContentAlignment="Stretch"
+                                        Background="#12151B"
+                                        BorderBrush="{DynamicResource CardBorderBrush}"
+                                        BorderThickness="1"
+                                        Padding="11,9"
+                                        Margin="0,0,0,7">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0">
+                                            <TextBlock Text="{DynamicResource Str_AppsTitle}" FontSize="13" FontWeight="SemiBold" Foreground="#FFFFFF"/>
+                                            <TextBlock Text="{DynamicResource Str_AppsBtnSub}" FontSize="11" Foreground="#717888" Margin="0,1,0,0"/>
+                                        </StackPanel>
+                                        <TextBlock Grid.Column="1" Text="›" FontSize="17" Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                                    </Grid>
+                                </Button>
+
+                                <Button Click="OpenPresets_Click"
+                                        HorizontalContentAlignment="Stretch"
+                                        Background="#12151B"
+                                        BorderBrush="{DynamicResource CardBorderBrush}"
+                                        BorderThickness="1"
+                                        Padding="11,9">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0">
+                                            <TextBlock Text="{DynamicResource Str_PresetsBtnTitle}" FontSize="13" FontWeight="SemiBold" Foreground="#FFFFFF"/>
+                                            <TextBlock Text="YouTube, Discord, Telegram, AI" FontSize="11" Foreground="#717888" Margin="0,1,0,0"/>
+                                        </StackPanel>
+                                        <TextBlock Grid.Column="1" Text="›" FontSize="17" Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                                    </Grid>
+                                </Button>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Basic Toggles Card -->
+                        <Border Background="{DynamicResource CardBgBrush}" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1" CornerRadius="12" Padding="12">
+                            <StackPanel>
+                                <TextBlock Text="{DynamicResource Str_BaseFiltersHdr}" FontSize="10.5" FontWeight="Bold" Foreground="#717888" Margin="0,0,0,10"/>
+
+                                <!-- RU Traffic Toggle -->
+                                <Grid Margin="0,0,0,10">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+
+                                    <Border Grid.Column="0" Width="26" Height="18" CornerRadius="3" BorderBrush="#2E3544" BorderThickness="1" ClipToBounds="True" Margin="0,0,9,0" VerticalAlignment="Center">
+                                        <Image x:Name="RuFlagImage" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality"/>
+                                    </Border>
+
+                                    <TextBlock Grid.Column="1" Text="{DynamicResource Str_RuTraffic}" FontSize="12.5" FontWeight="SemiBold" Foreground="#FFFFFF" VerticalAlignment="Center"/>
+
+                                    <Border x:Name="RuSitesBadge"
+                                            Grid.Column="2"
+                                            Background="#12151B"
+                                            BorderBrush="#38BDF8"
+                                            BorderThickness="1"
+                                            CornerRadius="6"
+                                            Padding="7,2"
+                                            Margin="0,0,8,0"
+                                            VerticalAlignment="Center">
+                                        <TextBlock x:Name="RuSitesBadgeText" Text="{DynamicResource Str_AppsDirect}" FontSize="10.5" FontWeight="SemiBold" Foreground="#38BDF8"/>
+                                    </Border>
+
+                                    <CheckBox x:Name="RuSitesToggle"
+                                              Grid.Column="3"
+                                              Style="{StaticResource MiniToggleSwitchStyle}"
+                                              VerticalAlignment="Center"
+                                              Click="RuSitesToggle_Click"/>
+                                </Grid>
+
+                                <Border Height="1" Background="#1F2630" Margin="0,0,0,10"/>
+
+                                <!-- AdBlock Toggle -->
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+
+                                    <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                        <TextBlock Text="{DynamicResource Str_AdBlockTitle}" FontSize="12.5" FontWeight="SemiBold" Foreground="#FFFFFF"/>
+                                        <TextBlock Text="DNS + geosite-ads" FontSize="10.5" Foreground="#717888"/>
+                                    </StackPanel>
+
+                                    <CheckBox x:Name="RulesAdBlockToggle"
+                                              Grid.Column="1"
+                                              Style="{StaticResource MiniToggleSwitchStyle}"
+                                              VerticalAlignment="Center"
+                                              Click="RulesAdBlockToggle_Click"/>
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+
+                    <!-- RIGHT PANEL: Toolbar Card + Rules List -->
+                    <Grid Grid.Column="1">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+
+                        <!-- Top Toolbar Card (aligned with left top card) -->
+                        <Border Grid.Row="0" Background="{DynamicResource CardBgBrush}" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1" CornerRadius="12" Padding="12" Margin="0,0,0,10">
+                            <StackPanel>
+                                <!-- List Header + Actions -->
+                                <Grid Margin="0,0,0,10">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+
+                                    <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,8,0">
+                                        <TextBlock Text="{DynamicResource Str_NavRules}" FontSize="15" FontWeight="Bold" Foreground="#FFFFFF" VerticalAlignment="Center"/>
+                                        <Border Background="#1F242E" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1" CornerRadius="10" Padding="8,2" Margin="8,0,0,0" VerticalAlignment="Center">
+                                            <TextBlock x:Name="RulesCountText" Text="0" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}"/>
+                                        </Border>
+                                    </StackPanel>
+
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                        <Button Content="{DynamicResource Str_ImportBtn}" Style="{StaticResource GhostButton}" Margin="0,0,6,0" Click="ImportRules_Click"/>
+                                        <Button Content="{DynamicResource Str_ExportBtn}" Style="{StaticResource GhostButton}" Margin="0,0,6,0" Click="ExportRules_Click"/>
+                                        <Button Content="{DynamicResource Str_AddRuleBtn}" Style="{StaticResource PrimaryButton}" Click="OpenNewRule_Click"/>
+                                    </StackPanel>
+                                </Grid>
+
+                                <!-- Search -->
+                                <TextBox x:Name="RuleSearchBox"
+                                         Margin="0,0,0,8"
+                                         Tag="Search / Поиск..."
+                                         TextChanged="RuleSearchBox_TextChanged"/>
+
+                                <!-- Action Filter Pills -->
+                                <StackPanel Orientation="Horizontal">
+                                    <RadioButton x:Name="RuleFilterAllRadio" Content="{DynamicResource Str_ConnAll}" IsChecked="True" GroupName="RuleActionFilter" Style="{StaticResource PillRadioStyle}" Margin="0,0,6,0" Checked="RuleFilter_Checked"/>
+                                    <RadioButton x:Name="RuleFilterProxyRadio" Content="VPN" GroupName="RuleActionFilter" Style="{StaticResource PillRadioStyle}" Margin="0,0,6,0" Checked="RuleFilter_Checked"/>
+                                    <RadioButton x:Name="RuleFilterDirectRadio" Content="{DynamicResource Str_AppsDirect}" GroupName="RuleActionFilter" Style="{StaticResource PillRadioStyle}" Margin="0,0,6,0" Checked="RuleFilter_Checked"/>
+                                    <RadioButton x:Name="RuleFilterBlockRadio" Content="{DynamicResource Str_ConnBlock}" GroupName="RuleActionFilter" Style="{StaticResource PillRadioStyle}" Checked="RuleFilter_Checked"/>
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Clean Rule Cards -->
+                        <ListBox x:Name="RulesListBox"
+                                 Grid.Row="1"
+                         Background="Transparent"
+                         BorderThickness="0"
+                         HorizontalContentAlignment="Stretch"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                    <ListBox.ItemContainerStyle>
+                        <Style TargetType="ListBoxItem">
+                            <Setter Property="Padding" Value="0"/>
+                            <Setter Property="Margin" Value="0,0,0,6"/>
+                            <Setter Property="Background" Value="Transparent"/>
+                            <Setter Property="Focusable" Value="False"/>
+                            <Setter Property="Template">
+                                <Setter.Value>
+                                    <ControlTemplate TargetType="ListBoxItem">
+                                        <Border Background="{DynamicResource CardBgBrush}"
+                                                BorderBrush="{DynamicResource CardBorderBrush}"
+                                                BorderThickness="1"
+                                                CornerRadius="10"
+                                                Padding="12,9">
+                                            <ContentPresenter/>
+                                        </Border>
+                                    </ControlTemplate>
+                                </Setter.Value>
+                            </Setter>
+                        </Style>
+                    </ListBox.ItemContainerStyle>
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="36"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+
+                                <!-- Icon or Type Badge -->
+                                <Grid Grid.Column="0" VerticalAlignment="Center">
+                                    <Image Width="24"
+                                           Height="24"
+                                           Source="{Binding Icon}"
+                                           Visibility="{Binding HasProcessIcon, Converter={StaticResource BoolToVis}}"/>
+                                    <Border Background="#12151B"
+                                            BorderBrush="{Binding TypeBadgeColorHex, Converter={StaticResource HexToBrush}}"
+                                            BorderThickness="1"
+                                            CornerRadius="6"
+                                            Width="32"
+                                            Height="24"
+                                            Visibility="{Binding HasProcessIcon, Converter={StaticResource InverseBoolToVis}}">
+                                        <TextBlock Text="{Binding TypeBadge}"
+                                                   FontSize="10"
+                                                   FontWeight="Bold"
+                                                   Foreground="{Binding TypeBadgeColorHex, Converter={StaticResource HexToBrush}}"
+                                                   HorizontalAlignment="Center"
+                                                   VerticalAlignment="Center"/>
+                                    </Border>
+                                </Grid>
+
+                                <!-- Friendly Title & Subtitle -->
+                                <StackPanel Grid.Column="1" Margin="10,0,10,0" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding FriendlyTitle}"
+                                               FontSize="13.5"
+                                               FontWeight="SemiBold"
+                                               Foreground="#FFFFFF"
+                                               TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock Text="{Binding FriendlySubtitle}"
+                                               FontSize="11"
+                                               Foreground="#717888"
+                                               TextTrimming="CharacterEllipsis"/>
+                                </StackPanel>
+
+                                <!-- 1-Click Friendly Action Flip Pill -->
+                                <Button Grid.Column="2"
+                                        Content="{Binding FriendlyActionLabel}"
+                                        Click="FlipRuleAction_Click"
+                                        MinWidth="86"
+                                        Margin="0,0,12,0"
+                                        Padding="10,4"
+                                        FontSize="11.5"
+                                        FontWeight="SemiBold"
+                                        Background="#12151B"
+                                        Foreground="{Binding ActionColorHex, Converter={StaticResource HexToBrush}}"
+                                        BorderBrush="{Binding ActionColorHex, Converter={StaticResource HexToBrush}}"
+                                        ToolTip="Нажмите, чтобы переключить Через VPN / Без VPN / Блокировать"/>
+
+                                <!-- Toggle -->
+                                <CheckBox Grid.Column="3"
+                                          Style="{StaticResource MiniToggleSwitchStyle}"
+                                          IsChecked="{Binding Enabled, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                          Click="RuleEnabled_Click"
+                                          VerticalAlignment="Center"
+                                          Margin="0,0,10,0"
+                                          ToolTip="Включить / отключить правило"/>
+
+                                <!-- Edit & Delete -->
+                                <Button Grid.Column="4" Content="✎" Style="{StaticResource SmallIconButton}" Margin="0,0,5,0" Click="EditRule_Click" ToolTip="Изменить правило"/>
+                                <Button Grid.Column="5" Content="✕" Style="{StaticResource SmallIconButton}" Foreground="#FF4757" BorderBrush="#4A222A" Click="DeleteRule_Click" ToolTip="Удалить правило"/>
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+                    </Grid>
+                </Grid>
+            </Grid>
+
+            <!-- VIEW 4: LIVE CONNECTIONS MONITOR -->
+            <Grid x:Name="ViewConnections" Visibility="Collapsed">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+
+                <Grid Grid.Row="0" Margin="0,0,0,12">
+                    <TextBlock Text="{DynamicResource Str_ConnTitle}" FontSize="20" FontWeight="Bold" Foreground="#FFFFFF" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="ConnCountText" Text="0 активных" FontSize="12.5" Foreground="#9CA3AF" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                </Grid>
+
+                <Grid Grid.Row="1" Margin="0,0,0,12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBox x:Name="ConnSearchBox" Grid.Column="0" Margin="0,0,10,0" Tag="Search process or domain..." TextChanged="ConnSearchBox_TextChanged"/>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="0,0,10,0">
+                        <RadioButton x:Name="ConnFilterAll" Content="{DynamicResource Str_ConnAll}" GroupName="ConnFilter" Style="{StaticResource PillRadioStyle}" IsChecked="True" Checked="ConnFilter_Checked"/>
+                        <RadioButton x:Name="ConnFilterProxy" Content="Proxy" GroupName="ConnFilter" Style="{StaticResource PillRadioStyle}" Checked="ConnFilter_Checked"/>
+                        <RadioButton x:Name="ConnFilterDirect" Content="Direct" GroupName="ConnFilter" Style="{StaticResource PillRadioStyle}" Checked="ConnFilter_Checked" Margin="0"/>
+                    </StackPanel>
+                    <Button x:Name="PauseConnButton" Grid.Column="2" Content="{DynamicResource Str_ConnPause}" Click="PauseConnButton_Click"/>
+                </Grid>
+
+                <ListBox x:Name="ConnectionsListBox"
+                         Grid.Row="2"
+                         Background="Transparent"
+                         BorderThickness="0"
+                         HorizontalContentAlignment="Stretch"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                    <ListBox.ItemContainerStyle>
+                        <Style TargetType="ListBoxItem">
+                            <Setter Property="Padding" Value="0"/>
+                            <Setter Property="Margin" Value="0,0,0,6"/>
+                            <Setter Property="Background" Value="Transparent"/>
+                            <Setter Property="Focusable" Value="False"/>
+                            <Setter Property="Template">
+                                <Setter.Value>
+                                    <ControlTemplate TargetType="ListBoxItem">
+                                        <Border Background="{DynamicResource CardBgBrush}" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1" CornerRadius="10" Padding="12,9">
+                                            <ContentPresenter/>
+                                        </Border>
+                                    </ControlTemplate>
+                                </Setter.Value>
+                            </Setter>
+                        </Style>
+                    </ListBox.ItemContainerStyle>
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="28"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+
+                                <Image Grid.Column="0" Width="20" Height="20" Source="{Binding Icon}" VerticalAlignment="Center"/>
+
+                                <StackPanel Grid.Column="1" Margin="8,0,12,0" VerticalAlignment="Center">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="{Binding ProcessDisplay}" FontSize="13" FontWeight="SemiBold" Foreground="#FFFFFF" Margin="0,0,8,0"/>
+                                        <TextBlock Text="{Binding TargetDisplay}" FontFamily="Consolas" FontSize="12" Foreground="#9CA3AF" TextTrimming="CharacterEllipsis"/>
+                                    </StackPanel>
+                                    <TextBlock FontSize="11" Foreground="#717888" Margin="0,2,0,0">
+                                        <Run Text="{Binding Network, Mode=OneWay}"/>
+                                        <Run Text=" • rule: "/>
+                                        <Run Text="{Binding Rule, Mode=OneWay}"/>
+                                        <Run Text=" • "/>
+                                        <Run Text="{Binding TrafficDisplay, Mode=OneWay}"/>
+                                    </TextBlock>
+                                </StackPanel>
+
+                                <Border Grid.Column="2"
+                                        Background="#12151B"
+                                        BorderBrush="{Binding OutboundColorHex, Converter={StaticResource HexToBrush}}"
+                                        BorderThickness="1"
+                                        CornerRadius="6"
+                                        Padding="8,3"
+                                        VerticalAlignment="Center"
+                                        Margin="0,0,8,0">
+                                    <TextBlock Text="{Binding OutboundLabel}"
+                                               FontSize="11"
+                                               FontWeight="Bold"
+                                               Foreground="{Binding OutboundColorHex, Converter={StaticResource HexToBrush}}"/>
+                                </Border>
+
+                                <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,6,0">
+                                    <Button Content="{DynamicResource Str_ConnToProxy}" Style="{StaticResource SmallIconButton}" Foreground="#7C8CFF" Margin="0,0,4,0" Click="ConnRouteProxy_Click"/>
+                                    <Button Content="{DynamicResource Str_ConnToDirect}" Style="{StaticResource SmallIconButton}" Foreground="#38BDF8" Margin="0,0,4,0" Click="ConnRouteDirect_Click"/>
+                                    <Button Content="{DynamicResource Str_ConnBlock}" Style="{StaticResource SmallIconButton}" Foreground="#FB7185" Click="ConnRouteBlock_Click"/>
+                                </StackPanel>
+
+                                <Button Grid.Column="4" Content="✕" Style="{StaticResource SmallIconButton}" Foreground="#FF4757" Click="ConnCloseSocket_Click" ToolTip="Закрыть соединение"/>
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </Grid>
+
+            <!-- VIEW 5: SETTINGS (GROUPED BY PRIORITY) -->
+            <ScrollViewer x:Name="ViewSettings" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+                <StackPanel>
+                    <TextBlock Text="{DynamicResource Str_SettingsTitle}" FontSize="20" FontWeight="Bold" Foreground="#FFFFFF" Margin="0,0,0,14"/>
+
+                    <!-- GROUP 1: CORE PROTECTION, CONNECTION & DIAGNOSTICS -->
+                    <Expander Style="{StaticResource SettingsExpanderStyle}" IsExpanded="True">
+                        <Expander.Header>
+                            <StackPanel>
+                                <TextBlock Text="{DynamicResource Str_Grp1Title}" FontSize="14.5" FontWeight="SemiBold" Foreground="#FFFFFF"/>
+                                <TextBlock Text="{DynamicResource Str_Grp1Sub}" FontSize="11.5" Foreground="#9CA3AF" Margin="0,2,0,0"/>
+                            </StackPanel>
+                        </Expander.Header>
+                        <StackPanel>
+                            <Grid Margin="0,0,0,14">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                    <TextBlock Text="{DynamicResource Str_DiagCore}" FontSize="13" FontWeight="SemiBold" Foreground="#F3F4F6"/>
+                                    <TextBlock x:Name="CoreVersionText" Text="sing-box..." FontSize="11.5" Foreground="#9CA3AF"/>
+                                </StackPanel>
+                                <Button x:Name="CheckAppUpdateButton"
+                                        Grid.Column="1"
+                                        Content="{DynamicResource Str_UpdateApp}"
+                                        Style="{StaticResource GhostButton}"
+                                        Margin="10,0,8,0"
+                                        Click="CheckAppUpdateButton_Click"/>
+                                <Button x:Name="UpdateCoreButton"
+                                        Grid.Column="2"
+                                        Content="{DynamicResource Str_UpdateCore}"
+                                        Style="{StaticResource GhostButton}"
+                                        Margin="0,0,8,0"
+                                        Click="UpdateCoreButton_Click"/>
+                                <Button x:Name="NetworkDoctorButton"
+                                        Grid.Column="3"
+                                        Content="{DynamicResource Str_NetworkDoctor}"
+                                        Style="{StaticResource PrimaryButton}"
+                                        Click="NetworkDoctorButton_Click"
+                                        ToolTip="Сбросить системный прокси, правила Kill Switch, зависшие процессы и кэш DNS"/>
+                            </Grid>
+
+                            <CheckBox x:Name="AutoReconnectCheck"
+                                      Content="{DynamicResource Str_AutoReconnect}"
+                                      Style="{StaticResource ToggleSwitchStyle}"
+                                      Margin="0,0,0,12"
+                                      Click="VpnAdvancedSetting_Click"/>
+
+                            <CheckBox x:Name="WatchdogFailoverCheck"
+                                      Content="{DynamicResource Str_Watchdog}"
+                                      Style="{StaticResource ToggleSwitchStyle}"
+                                      Margin="0,0,0,12"
+                                      Click="VpnAdvancedSetting_Click"/>
+
+                            <Grid Margin="0,0,0,12">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <CheckBox x:Name="KillSwitchCheck"
+                                          Grid.Column="0"
+                                          Content="{DynamicResource Str_KillSwitch}"
+                                          Style="{StaticResource ToggleSwitchStyle}"
+                                          Click="VpnAdvancedSetting_Click"/>
+                                <Button Grid.Column="1"
+                                        Content="{DynamicResource Str_ResetRule}"
+                                        Style="{StaticResource GhostButton}"
+                                        Margin="10,0,0,0"
+                                        Click="ResetKillSwitch_Click"
+                                        ToolTip="Удалить правила Firewall, если интернет остался заблокирован"/>
+                            </Grid>
+
+                            <CheckBox x:Name="CaptivePortalCheck"
+                                      Content="{DynamicResource Str_CaptivePortal}"
+                                      Style="{StaticResource ToggleSwitchStyle}"
+                                      Margin="0,0,0,12"
+                                      Click="VpnAdvancedSetting_Click"/>
+
+                            <CheckBox x:Name="BypassTorrentsCheck"
+                                      Content="{DynamicResource Str_BypassTorrents}"
+                                      Style="{StaticResource ToggleSwitchStyle}"
+                                      Margin="0,0,0,12"
+                                      Click="VpnAdvancedSetting_Click"/>
+
+                            <CheckBox x:Name="AllowLanCheck"
+                                      Content="{DynamicResource Str_AllowLan}"
+                                      Style="{StaticResource ToggleSwitchStyle}"
+                                      Margin="0,0,0,12"
+                                      Click="VpnAdvancedSetting_Click"/>
+
+                            <TextBlock Text="{DynamicResource Str_PingModeTitle}" FontSize="12" Foreground="#9CA3AF" Margin="0,0,0,7"/>
+                            <WrapPanel Orientation="Horizontal" Margin="0,0,0,12">
+                                <RadioButton x:Name="PingModeTcpRadio" Content="{DynamicResource Str_PingTcp}" Tag="Tcp" GroupName="PingModeGroup" Style="{StaticResource PillRadioStyle}" Checked="PingModeRadio_Checked"/>
+                                <RadioButton x:Name="PingModeUrlTestRadio" Content="{DynamicResource Str_PingUrl}" Tag="UrlTest" GroupName="PingModeGroup" Style="{StaticResource PillRadioStyle}" Checked="PingModeRadio_Checked" Margin="0"/>
+                            </WrapPanel>
+
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                    <TextBlock Text="{DynamicResource Str_LocalProxyTitle}" FontSize="13" FontWeight="SemiBold" Foreground="#F3F4F6"/>
+                                    <TextBlock Text="{DynamicResource Str_LocalProxySub}" FontSize="11" Foreground="#717888"/>
+                                </StackPanel>
+                                <TextBox x:Name="LocalProxyPortBox"
+                                         Grid.Column="1"
+                                         Width="82"
+                                         Margin="10,0,8,0"
+                                         VerticalAlignment="Center"
+                                         Tag="10809"/>
+                                <Button Grid.Column="2"
+                                        Content="{DynamicResource Str_Apply}"
+                                        Style="{StaticResource GhostButton}"
+                                        Margin="0,0,8,0"
+                                        Click="LocalProxyApply_Click"/>
+                                <Button x:Name="LocalProxyCopyBtn"
+                                        Grid.Column="3"
+                                        Content="127.0.0.1:10809"
+                                        Style="{StaticResource PrimaryButton}"
+                                        FontFamily="Consolas"
+                                        Click="CopyLocalProxy_Click"
+                                        ToolTip="Нажмите, чтобы скопировать адрес прокси"/>
+                            </Grid>
+                        </StackPanel>
+                    </Expander>
+
+                    <!-- GROUP 2: NETWORK, DNS SHIELD, WARP CHAIN & SSID PROFILES -->
+                    <Expander Style="{StaticResource SettingsExpanderStyle}" IsExpanded="False">
+                        <Expander.Header>
+                            <StackPanel>
+                                <TextBlock Text="{DynamicResource Str_Grp2Title}" FontSize="14.5" FontWeight="SemiBold" Foreground="#FFFFFF"/>
+                                <TextBlock Text="{DynamicResource Str_Grp2Sub}" FontSize="11.5" Foreground="#9CA3AF" Margin="0,2,0,0"/>
+                            </StackPanel>
+                        </Expander.Header>
+                        <StackPanel>
+                            <CheckBox x:Name="DnsShieldCheck"
+                                      Content="{DynamicResource Str_DnsShield}"
+                                      Style="{StaticResource ToggleSwitchStyle}"
+                                      Margin="0,0,0,10"
+                                      Click="VpnAdvancedSetting_Click"/>
+
+                            <TextBlock Text="{DynamicResource Str_DnsTitle}" FontSize="12" Foreground="#9CA3AF" Margin="0,0,0,7"/>
+                            <WrapPanel Orientation="Horizontal" Margin="0,0,0,12">
+                                <RadioButton x:Name="DnsCloudflareRadio" Content="Cloudflare (1.1.1.1)" GroupName="DnsProvider" Style="{StaticResource PillRadioStyle}" Checked="DnsRadio_Checked"/>
+                                <RadioButton x:Name="DnsGoogleRadio" Content="Google (8.8.8.8)" GroupName="DnsProvider" Style="{StaticResource PillRadioStyle}" Checked="DnsRadio_Checked"/>
+                                <RadioButton x:Name="DnsAdGuardRadio" Content="AdGuard DNS (94.140.14.14)" GroupName="DnsProvider" Style="{StaticResource PillRadioStyle}" Checked="DnsRadio_Checked" Margin="0"/>
+                            </WrapPanel>
+
+                            <CheckBox x:Name="AdBlockCheck"
+                                      Content="{DynamicResource Str_AdBlock}"
+                                      Style="{StaticResource ToggleSwitchStyle}"
+                                      Margin="0,0,0,12"
+                                      Click="CompatSetting_Click"/>
+
+                            <TextBlock Text="{DynamicResource Str_TunStackTitle}" FontSize="12" Foreground="#9CA3AF" Margin="0,0,0,7"/>
+                            <WrapPanel Orientation="Horizontal" Margin="0,0,0,14">
+                                <RadioButton x:Name="TunStackGvisorRadio" Content="gVisor (стандарт для правил по .exe)" GroupName="TunStack" Style="{StaticResource PillRadioStyle}" Checked="TunStackRadio_Checked"/>
+                                <RadioButton x:Name="TunStackSystemRadio" Content="System (нативный стек Windows)" GroupName="TunStack" Style="{StaticResource PillRadioStyle}" Checked="TunStackRadio_Checked"/>
+                                <RadioButton x:Name="TunStackMixedRadio" Content="Mixed (TCP System + UDP gVisor)" GroupName="TunStack" Style="{StaticResource PillRadioStyle}" Checked="TunStackRadio_Checked" Margin="0"/>
+                            </WrapPanel>
+
+                            <Border Background="#12151B" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1" CornerRadius="10" Padding="12" Margin="0,0,0,12">
+                                <StackPanel>
+                                    <CheckBox x:Name="EnableWarpChainCheck"
+                                              Content="{DynamicResource Str_WarpChain}"
+                                              Style="{StaticResource ToggleSwitchStyle}"
+                                              Margin="0,0,0,10"
+                                              Click="VpnAdvancedSetting_Click"/>
+                                    <Grid Margin="0,0,0,8">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="2*"/>
+                                            <ColumnDefinition Width="8"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="8"/>
+                                            <ColumnDefinition Width="1.5*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBox x:Name="WarpServerBox" Grid.Column="0" Tag="Endpoint (engage.cloudflareclient.com)"/>
+                                        <TextBox x:Name="WarpPortBox" Grid.Column="2" Tag="Порт (2408)"/>
+                                        <TextBox x:Name="WarpLocalAddrBox" Grid.Column="4" Tag="IP (172.16.0.2/32)"/>
+                                    </Grid>
+                                    <Grid Margin="0,0,0,8">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="8"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBox x:Name="WarpPrivateKeyBox" Grid.Column="0" Tag="Private Key (обязательно для включения)"/>
+                                        <TextBox x:Name="WarpPeerKeyBox" Grid.Column="2" Tag="Peer Public Key"/>
+                                    </Grid>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBox x:Name="WarpReservedBox" Grid.Column="0" Tag="Reserved (необязательно, например: 0,0,0)" Margin="0,0,8,0"/>
+                                        <Button x:Name="WarpApplyButton" Grid.Column="1" Content="{DynamicResource Str_SaveWarp}" Style="{StaticResource GhostButton}" Click="WarpApplyButton_Click"/>
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+
+                            <Border Background="#12151B" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1" CornerRadius="10" Padding="12">
+                                <StackPanel>
+                                    <CheckBox x:Name="EnableSsidProfilesCheck"
+                                              Content="{DynamicResource Str_SsidProfiles}"
+                                              Style="{StaticResource ToggleSwitchStyle}"
+                                              Margin="0,0,0,8"
+                                              Click="VpnAdvancedSetting_Click"/>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                            <TextBlock x:Name="CurrentSsidText" Text="Текущая Wi-Fi сеть: проверка..." FontSize="12" Foreground="#9CA3AF"/>
+                                            <TextBlock x:Name="SsidProfilesText" Text="Привязок сетей пока нет" FontSize="11" Foreground="#717888" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                        </StackPanel>
+                                        <Button x:Name="BindSsidButton" Grid.Column="1" Content="{DynamicResource Str_BindSsid}" Style="{StaticResource GhostButton}" Click="BindSsidButton_Click"/>
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </Expander>
+
+                    <!-- GROUP 3: ZAPRET & COMPATIBILITY -->
+                    <Expander Style="{StaticResource SettingsExpanderStyle}" IsExpanded="False">
+                        <Expander.Header>
+                            <StackPanel>
+                                <TextBlock Text="{DynamicResource Str_Grp3Title}" FontSize="14.5" FontWeight="SemiBold" Foreground="#FFFFFF"/>
+                                <TextBlock Text="{DynamicResource Str_Grp3Sub}" FontSize="11.5" Foreground="#9CA3AF" Margin="0,2,0,0"/>
+                            </StackPanel>
+                        </Expander.Header>
+                        <StackPanel>
+                            <Grid Margin="0,0,0,10">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <TextBlock Text="Встроенный zapret-discord-youtube" FontSize="14" FontWeight="SemiBold" Foreground="#FFFFFF" VerticalAlignment="Center"/>
+                                    <Border Background="#12151B" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1" CornerRadius="6" Padding="8,2" Margin="10,0,0,0" VerticalAlignment="Center">
+                                        <TextBlock x:Name="ZapretSettingsVersionText" Text="Не скачан" FontSize="11" Foreground="#9CA3AF"/>
+                                    </Border>
+                                </StackPanel>
+
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                    <Button x:Name="ZapretUpdateButton"
+                                            Content="{DynamicResource Str_ZapretUpdateBtn}"
+                                            Style="{StaticResource GhostButton}"
+                                            Margin="0,0,8,0"
+                                            Click="ZapretUpdate_Click"/>
+                                    <Button x:Name="ZapretSettingsAutoPickBtn"
+                                            Content="{DynamicResource Str_ZapretAutoPickBtn}"
+                                            Style="{StaticResource PrimaryButton}"
+                                            Click="ZapretAutoPick_Click"/>
+                                </StackPanel>
+                            </Grid>
+
+                            <Grid Margin="0,0,0,10">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="{DynamicResource Str_ZapretActiveStrat}" FontSize="12.5" Foreground="#D1D5DB" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                                <ComboBox x:Name="ZapretStrategyCombo"
+                                          Grid.Column="1"
+                                          SelectionChanged="ZapretStrategyCombo_SelectionChanged"/>
+                            </Grid>
+
+                            <Grid Margin="0,0,0,10">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="14"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+
+                                <StackPanel Grid.Column="0">
+                                    <TextBlock Text="Game Filter (порты 1024-65535)" FontSize="11.5" Foreground="#9CA3AF" Margin="0,0,0,5"/>
+                                    <ComboBox x:Name="ZapretGameFilterCombo" SelectionChanged="ZapretGameFilterCombo_SelectionChanged">
+                                        <ComboBoxItem Content="Выключен (только 12)" Tag="disabled"/>
+                                        <ComboBoxItem Content="TCP + UDP (все игры)" Tag="all"/>
+                                        <ComboBoxItem Content="Только TCP" Tag="tcp"/>
+                                        <ComboBoxItem Content="Только UDP" Tag="udp"/>
+                                    </ComboBox>
+                                </StackPanel>
+
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Text="IPSet Filter (ipset-all.txt)" FontSize="11.5" Foreground="#9CA3AF" Margin="0,0,0,5"/>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <ComboBox x:Name="ZapretIpSetCombo" Grid.Column="0" SelectionChanged="ZapretIpSetCombo_SelectionChanged" Margin="0,0,8,0">
+                                            <ComboBoxItem Content="Loaded (список IP)" Tag="loaded"/>
+                                            <ComboBoxItem Content="None (отключён)" Tag="none"/>
+                                            <ComboBoxItem Content="Any (все IP)" Tag="any"/>
+                                        </ComboBox>
+                                        <Button x:Name="ZapretIpSetUpdateBtn" Grid.Column="1" Content="{DynamicResource Str_ZapretUpdateIpSet}" Style="{StaticResource GhostButton}" Click="ZapretIpSetUpdate_Click"/>
+                                    </Grid>
+                                </StackPanel>
+                            </Grid>
+
+                            <WrapPanel Orientation="Horizontal" Margin="0,0,0,10">
+                                <TextBlock Text="{DynamicResource Str_ZapretLists}" FontSize="12" Foreground="#9CA3AF" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                <Button Content="list-general-user.txt" Style="{StaticResource GhostButton}" Margin="0,0,6,0" Tag="list-general-user.txt" Click="ZapretOpenList_Click"/>
+                                <Button Content="list-exclude-user.txt" Style="{StaticResource GhostButton}" Margin="0,0,6,0" Tag="list-exclude-user.txt" Click="ZapretOpenList_Click"/>
+                                <Button Content="ipset-exclude-user.txt" Style="{StaticResource GhostButton}" Tag="ipset-exclude-user.txt" Click="ZapretOpenList_Click"/>
+                            </WrapPanel>
+
+                            <CheckBox x:Name="ZapretAutoUpdateCheck"
+                                      Content="{DynamicResource Str_ZapretAutoUpd}"
+                                      Style="{StaticResource ToggleSwitchStyle}"
+                                      Margin="0,0,0,14"
+                                      Click="ZapretAutoUpdateCheck_Click"/>
+
+                            <Border Height="1" Background="#262C38" Margin="0,0,0,12"/>
+
+                            <Grid Margin="0,0,0,8">
+                                <TextBlock Text="{DynamicResource Str_CompatTitle}" FontSize="13.5" FontWeight="SemiBold" Foreground="#FFFFFF" VerticalAlignment="Center"/>
+                                <Button Content="{DynamicResource Str_CompatCheckBtn}" Style="{StaticResource GhostButton}" HorizontalAlignment="Right" Click="RefreshCompatStatus_Click"/>
+                            </Grid>
+                            <TextBlock x:Name="CompatStatusText"
+                                       Text="Radmin VPN / Zapret (winws.exe)"
+                                       FontSize="12"
+                                       Foreground="#38BDF8"
+                                       Margin="0,0,0,12"/>
+
+                            <CheckBox x:Name="CompatRadminCheck"
+                                      Content="{DynamicResource Str_CompatRadmin}"
+                                      Style="{StaticResource ToggleSwitchStyle}"
+                                      Margin="0,0,0,10"
+                                      Click="CompatSetting_Click"/>
+                            <CheckBox x:Name="CompatZapretCheck"
+                                      Content="{DynamicResource Str_CompatZapret}"
+                                      Style="{StaticResource ToggleSwitchStyle}"
+                                      Margin="0,0,0,10"
+                                      Click="CompatSetting_Click"/>
+                            <CheckBox x:Name="AutoPauseZapretCheck"
+                                      Content="{DynamicResource Str_CompatAutoPause}"
+                                      Style="{StaticResource ToggleSwitchStyle}"
+                                      Click="CompatSetting_Click"/>
+                        </StackPanel>
+                    </Expander>
+
+                    <!-- GROUP 4: UI, HWID & WINDOWS -->
+                    <Expander Style="{StaticResource SettingsExpanderStyle}" IsExpanded="False">
+                        <Expander.Header>
+                            <StackPanel>
+                                <TextBlock Text="{DynamicResource Str_Grp4Title}" FontSize="14.5" FontWeight="SemiBold" Foreground="#FFFFFF"/>
+                                <TextBlock Text="{DynamicResource Str_Grp4Sub}" FontSize="11.5" Foreground="#9CA3AF" Margin="0,2,0,0"/>
+                            </StackPanel>
+                        </Expander.Header>
+                        <StackPanel>
+                            <Grid Margin="0,0,0,12">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="{DynamicResource Str_LangLabel}" FontSize="12.5" Foreground="#D1D5DB" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                                <ComboBox x:Name="LanguageCombo" Grid.Column="1" SelectionChanged="LanguageCombo_SelectionChanged">
+                                    <ComboBoxItem Content="{DynamicResource Str_LangAuto}" Tag=""/>
+                                    <ComboBoxItem Content="{DynamicResource Str_LangRu}" Tag="ru"/>
+                                    <ComboBoxItem Content="{DynamicResource Str_LangEn}" Tag="en"/>
+                                </ComboBox>
+                            </Grid>
+                            <TextBlock Text="{DynamicResource Str_ThemeTitle}" FontSize="12" Foreground="#9CA3AF" Margin="0,0,0,7"/>
+                            <WrapPanel Orientation="Horizontal" Margin="0,0,0,12">
+                                <RadioButton x:Name="ThemeCrimsonRadio" Content="{DynamicResource Str_ThemeCrimson}" Tag="Crimson" GroupName="AccentTheme" Style="{StaticResource PillRadioStyle}" Checked="ThemeRadio_Checked"/>
+                                <RadioButton x:Name="ThemeIndigoRadio" Content="{DynamicResource Str_ThemeIndigo}" Tag="Indigo" GroupName="AccentTheme" Style="{StaticResource PillRadioStyle}" Checked="ThemeRadio_Checked"/>
+                                <RadioButton x:Name="ThemeEmeraldRadio" Content="{DynamicResource Str_ThemeEmerald}" Tag="Emerald" GroupName="AccentTheme" Style="{StaticResource PillRadioStyle}" Checked="ThemeRadio_Checked"/>
+                                <RadioButton x:Name="ThemeCyanRadio" Content="{DynamicResource Str_ThemeCyan}" Tag="Cyan" GroupName="AccentTheme" Style="{StaticResource PillRadioStyle}" Checked="ThemeRadio_Checked" Margin="0"/>
+                            </WrapPanel>
+
+                            <Grid Margin="0,0,0,12">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="{DynamicResource Str_StartTab}" FontSize="12.5" Foreground="#D1D5DB" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                                <ComboBox x:Name="StartPageCombo" Grid.Column="1" SelectionChanged="StartPageCombo_SelectionChanged">
+                                    <ComboBoxItem Content="{DynamicResource Str_NavDashboard}" Tag="Dashboard"/>
+                                    <ComboBoxItem Content="{DynamicResource Str_NavServers}" Tag="Servers"/>
+                                    <ComboBoxItem Content="{DynamicResource Str_NavRules}" Tag="Rules"/>
+                                </ComboBox>
+                            </Grid>
+
+                            <CheckBox x:Name="ShowZapretDashCheck"
+                                      Content="{DynamicResource Str_ShowZapretDash}"
+                                      Style="{StaticResource ToggleSwitchStyle}"
+                                      Margin="0,0,0,14"
+                                      Click="ShowZapretDashCheck_Click"/>
+
+                            <Border Height="1" Background="#262C38" Margin="0,0,0,12"/>
+
+                            <CheckBox x:Name="SendHwidCheck"
+                                      Content="{DynamicResource Str_SendHwid}"
+                                      Style="{StaticResource ToggleSwitchStyle}"
+                                      Click="SettingToggle_Click"/>
+                            <TextBlock Text="x-hwid, x-device-os, x-ver-os, x-device-model (Remnawave)"
+                                       FontSize="11.5"
+                                       Foreground="#717888"
+                                       Margin="0,6,0,8"
+                                       TextWrapping="Wrap"/>
+                            <Grid Margin="0,0,0,14">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBox x:Name="HwidTextBox" Grid.Column="0" IsReadOnly="True" FontFamily="Consolas" FontSize="12.5" Margin="0,0,8,0"/>
+                                <Button Grid.Column="1" Content="{DynamicResource Str_CopyHwid}" Click="CopyHwid_Click"/>
+                            </Grid>
+
+                            <CheckBox x:Name="GlobalHotkeyCheck"
+                                      Content="{DynamicResource Str_HotkeyVpn}"
+                                      Style="{StaticResource ToggleSwitchStyle}"
+                                      Margin="0,0,0,12"
+                                      Click="GlobalHotkeyCheck_Click"/>
+                            <CheckBox x:Name="ZapretHotkeyCheck"
+                                      Content="{DynamicResource Str_HotkeyZapret}"
+                                      Style="{StaticResource ToggleSwitchStyle}"
+                                      Margin="0,0,0,12"
+                                      Click="GlobalHotkeyCheck_Click"/>
+                            <CheckBox x:Name="TrayNotificationsCheck"
+                                      Content="{DynamicResource Str_TrayNotif}"
+                                      Style="{StaticResource ToggleSwitchStyle}"
+                                      Margin="0,0,0,12"
+                                      Click="SettingToggle_Click"/>
+                            <CheckBox x:Name="AutostartCheck"
+                                      Content="{DynamicResource Str_Autostart}"
+                                      Style="{StaticResource ToggleSwitchStyle}"
+                                      Margin="0,0,0,12"
+                                      Click="AutostartCheck_Click"/>
+                            <CheckBox x:Name="AutoConnectCheck"
+                                      Content="{DynamicResource Str_AutoConnect}"
+                                      Style="{StaticResource ToggleSwitchStyle}"
+                                      Margin="0,0,0,12"
+                                      Click="SettingToggle_Click"/>
+                            <CheckBox x:Name="AutoUpdateSubCheck"
+                                      Content="{DynamicResource Str_AutoUpdateSub}"
+                                      Style="{StaticResource ToggleSwitchStyle}"
+                                      Margin="0,0,0,12"
+                                      Click="SettingToggle_Click"/>
+                            <CheckBox x:Name="AutoCheckAppUpdatesCheck"
+                                      Content="{DynamicResource Str_AutoUpdateApp}"
+                                      Style="{StaticResource ToggleSwitchStyle}"
+                                      Margin="0,0,0,12"
+                                      Click="SettingToggle_Click"/>
+                            <CheckBox x:Name="MinimizeToTrayCheck"
+                                      Content="{DynamicResource Str_MinimizeTray}"
+                                      Style="{StaticResource ToggleSwitchStyle}"
+                                      Margin="0,0,0,14"
+                                      Click="SettingToggle_Click"/>
+
+                            <WrapPanel Orientation="Horizontal">
+                                <Button x:Name="FlushDnsButton" Content="{DynamicResource Str_FlushDns}" Style="{StaticResource GhostButton}" Margin="0,0,8,0" Click="FlushDnsButton_Click"/>
+                                <Button Content="{DynamicResource Str_OpenData}" Style="{StaticResource GhostButton}" Click="OpenDataFolder_Click"/>
+                            </WrapPanel>
+                        </StackPanel>
+                    </Expander>
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- VIEW 6: LOGS -->
+            <Grid x:Name="ViewLogs" Visibility="Collapsed">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <TextBlock Grid.Row="0" Text="{DynamicResource Str_LogsTitle}" FontSize="20" FontWeight="Bold" Foreground="#FFFFFF" Margin="0,0,0,12"/>
+
+                <TextBox x:Name="LogBox"
+                         Grid.Row="1"
+                         IsReadOnly="True"
+                         VerticalScrollBarVisibility="Auto"
+                         HorizontalScrollBarVisibility="Auto"
+                         TextWrapping="NoWrap"
+                         FontFamily="Consolas"
+                         FontSize="12"
+                         Foreground="#D1D5DB"
+                         Background="#0B0D11"/>
+
+                <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,10,0,0">
+                    <Button Content="{DynamicResource Str_LogsCopy}" Margin="0,0,8,0" Click="CopyLogs_Click"/>
+                    <Button Content="{DynamicResource Str_LogsConfig}" Margin="0,0,8,0" Click="OpenConfig_Click"/>
+                    <Button Content="{DynamicResource Str_LogsClear}" Click="ClearLogs_Click"/>
+                </StackPanel>
+            </Grid>
+        </Grid>
+        </Grid>
+    </Border>
+</Window>

@@ -1,0 +1,102 @@
+<Window x:Class="Kagemusha.RuleEditorWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Правило маршрутизации"
+        Icon="pack://application:,,,/Resources/app.ico"
+        Width="450"
+        Height="535"
+        WindowStartupLocation="CenterOwner"
+        ResizeMode="NoResize"
+        Background="#12161D"
+        Foreground="#F3F4F6">
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="42"
+                      ResizeBorderThickness="0"
+                      GlassFrameThickness="0"
+                      CornerRadius="14"/>
+    </WindowChrome.WindowChrome>
+
+    <Border BorderBrush="#28313F" BorderThickness="1" CornerRadius="14" Background="#12161D" Padding="20">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <!-- Header -->
+            <Grid Grid.Row="0" Margin="0,0,0,16">
+                <TextBlock x:Name="TitleText"
+                           Text="{DynamicResource Str_RuleNew}"
+                           FontSize="19"
+                           FontWeight="Bold"
+                           Foreground="#FFFFFF"
+                           VerticalAlignment="Center"/>
+                <Button Content="✕"
+                        WindowChrome.IsHitTestVisibleInChrome="True"
+                        Style="{StaticResource SmallIconButton}"
+                        HorizontalAlignment="Right"
+                        Click="Cancel_Click"/>
+            </Grid>
+
+            <!-- Body -->
+            <StackPanel Grid.Row="1">
+                <TextBlock Text="{DynamicResource Str_RuleType}" FontSize="12" Foreground="#9CA3AF" Margin="0,0,0,8"/>
+                <UniformGrid Columns="2" Margin="0,0,0,10">
+                    <RadioButton x:Name="TypeProcessRadio" Content="{DynamicResource Str_RuleTypeExe}" GroupName="RuleTypeEdit" Style="{StaticResource SegmentPillStyle}" Margin="0,0,6,6" IsChecked="True" Checked="TypeRadio_Checked"/>
+                    <RadioButton x:Name="TypeGeositeRadio" Content="{DynamicResource Str_RuleTypeGeo}" GroupName="RuleTypeEdit" Style="{StaticResource SegmentPillStyle}" Margin="0,0,0,6" Checked="TypeRadio_Checked"/>
+                    <RadioButton x:Name="TypeDomainRadio" Content="{DynamicResource Str_RuleTypeDom}" GroupName="RuleTypeEdit" Style="{StaticResource SegmentPillStyle}" Margin="0,0,6,6" Checked="TypeRadio_Checked"/>
+                    <RadioButton x:Name="TypeKeywordRadio" Content="{DynamicResource Str_RuleTypeKw}" GroupName="RuleTypeEdit" Style="{StaticResource SegmentPillStyle}" Margin="0,0,0,6" Checked="TypeRadio_Checked"/>
+                    <RadioButton x:Name="TypeIpRadio" Content="{DynamicResource Str_RuleTypeIp}" GroupName="RuleTypeEdit" Style="{StaticResource SegmentPillStyle}" Margin="0,0,6,0" Checked="TypeRadio_Checked"/>
+                </UniformGrid>
+
+                <TextBlock x:Name="TypeHelpText"
+                           Text="Трафик конкретной программы. Введите имя .exe или выберите из списка запущенных."
+                           FontSize="11.5"
+                           Foreground="#717888"
+                           TextWrapping="Wrap"
+                           Margin="0,0,0,14"/>
+
+                <TextBlock Text="{DynamicResource Str_RuleVal}" FontSize="12" Foreground="#9CA3AF" Margin="0,0,0,6"/>
+                <Grid Margin="0,0,0,14">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBox x:Name="ValueBox"
+                             Grid.Column="0"
+                             Tag="Telegram.exe / example.com"
+                             KeyDown="ValueBox_KeyDown"/>
+                    <Button x:Name="PickProcessBtn"
+                            Grid.Column="1"
+                            Content="{DynamicResource Str_RuleList}"
+                            Margin="8,0,0,0"
+                            Click="PickProcess_Click"/>
+                </Grid>
+
+                <TextBlock Text="{DynamicResource Str_RuleNameOpt}" FontSize="12" Foreground="#9CA3AF" Margin="0,0,0,6"/>
+                <TextBox x:Name="DisplayNameBox"
+                         Tag="Auto"
+                         Margin="0,0,0,14"/>
+
+                <TextBlock Text="{DynamicResource Str_RuleAction}" FontSize="12" Foreground="#9CA3AF" Margin="0,0,0,8"/>
+                <UniformGrid Columns="3">
+                    <RadioButton x:Name="ActionProxyRadio" Content="{DynamicResource Str_RuleActVpn}" GroupName="RuleActionEdit" Style="{StaticResource SegmentPillStyle}" Margin="0,0,6,0" IsChecked="True"/>
+                    <RadioButton x:Name="ActionDirectRadio" Content="{DynamicResource Str_RuleActDirect}" GroupName="RuleActionEdit" Style="{StaticResource SegmentPillBlueStyle}" Margin="0,0,6,0"/>
+                    <RadioButton x:Name="ActionBlockRadio" Content="{DynamicResource Str_RuleActBlock}" GroupName="RuleActionEdit" Style="{StaticResource SegmentPillRedStyle}" Margin="0"/>
+                </UniformGrid>
+            </StackPanel>
+
+            <!-- Footer -->
+            <Grid Grid.Row="2" Margin="0,16,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="10"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <Button Grid.Column="0" Content="{DynamicResource Str_Cancel}" Click="Cancel_Click"/>
+                <Button Grid.Column="2" Content="{DynamicResource Str_Save}" Style="{StaticResource PrimaryButton}" Click="Save_Click"/>
+            </Grid>
+        </Grid>
+    </Border>
+</Window>

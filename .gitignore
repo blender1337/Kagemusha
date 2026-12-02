@@ -1,0 +1,21 @@
+# Build outputs
+bin/
+obj/
+dist/
+Installer/bin/
+Installer/obj/
+Installer/payload.zip
+
+# User data & runtime caches
+data/
+*.db
+
+# Large binary core assets (downloaded or restored separately)
+core/sing-box.exe
+core/libcronet.dll
+
+# IDE & user files
+.vs/
+*.user
+*.suo
+*.log

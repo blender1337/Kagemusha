@@ -1,0 +1,200 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <!-- Navigation -->
+    <sys:String x:Key="Str_NavDashboard">Обзор</sys:String>
+    <sys:String x:Key="Str_NavServers">Узлы</sys:String>
+    <sys:String x:Key="Str_NavRules">Правила</sys:String>
+    <sys:String x:Key="Str_NavConnections">Трафик</sys:String>
+    <sys:String x:Key="Str_NavSettings">Настройки</sys:String>
+    <sys:String x:Key="Str_NavLogs">Логи</sys:String>
+
+    <!-- Header & Hero -->
+    <sys:String x:Key="Str_StatusDisconnected">Отключено</sys:String>
+    <sys:String x:Key="Str_HeroDisconnected">Защита отключена</sys:String>
+    <sys:String x:Key="Str_HeroNoServer">Сервер не выбран — добавьте подписку во вкладке «Узлы»</sys:String>
+    <sys:String x:Key="Str_ModeTun">TUN (весь ПК)</sys:String>
+    <sys:String x:Key="Str_ModeSysProxy">Системный прокси</sys:String>
+    <sys:String x:Key="Str_TestPing">Проверить VLESS-пинг</sys:String>
+
+    <!-- Servers -->
+    <sys:String x:Key="Str_SubUpdate">Обновить подписку</sys:String>
+    <sys:String x:Key="Str_PasteLink">+ Вставить ссылку</sys:String>
+    <sys:String x:Key="Str_ImportPc">Импорт из ПК</sys:String>
+    <sys:String x:Key="Str_ImportFile">Файл...</sys:String>
+    <sys:String x:Key="Str_PingAll">Пинг всех</sys:String>
+    <sys:String x:Key="Str_BestServer">Лучший сервер</sys:String>
+
+    <!-- Connections -->
+    <sys:String x:Key="Str_ConnTitle">Активные соединения</sys:String>
+    <sys:String x:Key="Str_ConnAll">Все</sys:String>
+    <sys:String x:Key="Str_ConnPause">Пауза</sys:String>
+    <sys:String x:Key="Str_ConnToProxy">В Proxy</sys:String>
+    <sys:String x:Key="Str_ConnToDirect">В Direct</sys:String>
+    <sys:String x:Key="Str_ConnBlock">Блок</sys:String>
+
+    <!-- Settings -->
+    <sys:String x:Key="Str_SettingsTitle">Настройки клиента</sys:String>
+    <sys:String x:Key="Str_Grp1Title">1. Главное: подключение, защита и восстановление</sys:String>
+    <sys:String x:Key="Str_Grp1Sub">Kill Switch, Watchdog, торренты мимо VPN, починка сети и обновление ядра</sys:String>
+    <sys:String x:Key="Str_Grp2Title">2. Сеть: DNS-щит, цепочка WARP и профили Wi-Fi (SSID)</sys:String>
+    <sys:String x:Key="Str_Grp2Sub">DoH для direct-трафика, AdBlock, стек TUN, выход через WireGuard/WARP</sys:String>
+    <sys:String x:Key="Str_Grp3Title">3. Zapret и совместимость с Radmin VPN / играми</sys:String>
+    <sys:String x:Key="Str_Grp3Sub">Стратегии winws.exe, Game Filter, IPSet, авто-пауза и обход конфликтов</sys:String>
+    <sys:String x:Key="Str_Grp4Title">4. Интерфейс, язык, HWID и система Windows</sys:String>
+    <sys:String x:Key="Str_Grp4Sub">Язык (RU/EN), цветовая тема, автозапуск, хоткеи, трей и идентификатор устройства</sys:String>
+
+    <sys:String x:Key="Str_DiagCore">Диагностика и обновление ядра</sys:String>
+    <sys:String x:Key="Str_UpdateCore">Обновить sing-box</sys:String>
+    <sys:String x:Key="Str_NetworkDoctor">Починить интернет</sys:String>
+    <sys:String x:Key="Str_AutoReconnect">Авто-переподключение (само восстанавливать связь при обрыве туннеля)</sys:String>
+    <sys:String x:Key="Str_Watchdog">Watchdog + Auto-Failover (автопереключение ноды, если трафик перестал проходить)</sys:String>
+    <sys:String x:Key="Str_KillSwitch">Kill Switch (резать интернет через Firewall при внезапном обрыве VPN)</sys:String>
+    <sys:String x:Key="Str_ResetRule">Сбросить правило</sys:String>
+    <sys:String x:Key="Str_CaptivePortal">Детект Captive Portal (не включать Kill Switch на публичном Wi-Fi до авторизации)</sys:String>
+    <sys:String x:Key="Str_BypassTorrents">Anti-Abuse: пускать торренты (BitTorrent / qBittorrent) напрямую мимо VPN</sys:String>
+    <sys:String x:Key="Str_AllowLan">Разрешить LAN (доступ к локальному mixed-порту из локальной сети 0.0.0.0)</sys:String>
+    <sys:String x:Key="Str_DnsShield">Умный DNS-щит (шифровать даже direct-DNS через DoH для защиты от подмены провайдером)</sys:String>
+    <sys:String x:Key="Str_AdBlock">Системный AdBlock (блокировать рекламу и трекеры через geosite-category-ads-all)</sys:String>
+    <sys:String x:Key="Str_WarpChain">Цепочка через WARP / WireGuard (Outbound Chaining поверх прокси)</sys:String>
+    <sys:String x:Key="Str_SsidProfiles">Профили по Wi-Fi сетям (SSID) — автоприменение режима при подключении</sys:String>
+    <sys:String x:Key="Str_BindSsid">Привязать текущую сеть</sys:String>
+    <sys:String x:Key="Str_LangLabel">Язык интерфейса / Language:</sys:String>
+    <sys:String x:Key="Str_LangAuto">Авто (Windows)</sys:String>
+    <sys:String x:Key="Str_LangRu">Русский</sys:String>
+    <sys:String x:Key="Str_LangEn">English</sys:String>
+    <sys:String x:Key="Str_FlushDns">Сбросить кэш DNS</sys:String>
+    <sys:String x:Key="Str_OpenData">Открыть папку данных (data/)</sys:String>
+
+    <!-- Logs -->
+    <sys:String x:Key="Str_LogsTitle">Логи ядра sing-box</sys:String>
+    <sys:String x:Key="Str_LogsCopy">Копировать</sys:String>
+    <sys:String x:Key="Str_LogsConfig">Открыть config.json</sys:String>
+    <sys:String x:Key="Str_LogsClear">Очистить</sys:String>
+
+    <!-- Rules View -->
+    <sys:String x:Key="Str_RulesTitle">Маршрутизация</sys:String>
+    <sys:String x:Key="Str_RulesSub">Правила трафика, программы и базовые фильтры</sys:String>
+    <sys:String x:Key="Str_RuleProfileHdr">ПРОФИЛЬ ПРАВИЛ</sys:String>
+    <sys:String x:Key="Str_TrafficModeHdr">РЕЖИМ ТРАФИКА</sys:String>
+    <sys:String x:Key="Str_WholePc">Весь ПК</sys:String>
+    <sys:String x:Key="Str_ByRules">По правилам</sys:String>
+
+    <!-- Modal: AppsRoutingWindow -->
+    <sys:String x:Key="Str_AppsTitle">Приложения</sys:String>
+    <sys:String x:Key="Str_AppsSub">VPN — через VPN • Прямо — мимо VPN • Авто — без правила</sys:String>
+    <sys:String x:Key="Str_AppsAuto">Авто</sys:String>
+    <sys:String x:Key="Str_AppsDirect">Прямо</sys:String>
+
+    <!-- Modal: PresetsWindow -->
+    <sys:String x:Key="Str_PresetsWinTitle">Готовые наборы правил</sys:String>
+    <sys:String x:Key="Str_PresetsTitle">Готовые правила</sys:String>
+    <sys:String x:Key="Str_PresetsSub">Добавление популярных сервисов в один клик</sys:String>
+    <sys:String x:Key="Str_PresetsAdd">+ Добавить</sys:String>
+
+    <!-- Modal: ProcessPickerWindow -->
+    <sys:String x:Key="Str_ProcWinTitle">Выбор программы (.exe)</sys:String>
+    <sys:String x:Key="Str_ProcTitle">Выбор программы</sys:String>
+    <sys:String x:Key="Str_ProcSub">Выберите запущенный процесс или укажите .exe файл на диске</sys:String>
+    <sys:String x:Key="Str_ProcBrowse">Выбрать .exe с диска...</sys:String>
+
+    <!-- Modal: RuleEditorWindow -->
+    <sys:String x:Key="Str_RuleWinTitle">Правило маршрутизации</sys:String>
+    <sys:String x:Key="Str_RuleNew">Новое правило</sys:String>
+    <sys:String x:Key="Str_RuleType">Тип правила</sys:String>
+    <sys:String x:Key="Str_RuleTypeExe">Программа (.exe)</sys:String>
+    <sys:String x:Key="Str_RuleTypeGeo">GeoSite (сервис)</sys:String>
+    <sys:String x:Key="Str_RuleTypeDom">По суффиксу (домен)</sys:String>
+    <sys:String x:Key="Str_RuleTypeKw">Слово в домене</sys:String>
+    <sys:String x:Key="Str_RuleTypeIp">IP / IP-CIDR</sys:String>
+    <sys:String x:Key="Str_RuleVal">Значение</sys:String>
+    <sys:String x:Key="Str_RuleList">Список</sys:String>
+    <sys:String x:Key="Str_RuleNameOpt">Название (необязательно)</sys:String>
+    <sys:String x:Key="Str_RuleAction">Действие</sys:String>
+    <sys:String x:Key="Str_RuleActVpn">Через VPN</sys:String>
+    <sys:String x:Key="Str_RuleActDirect">Без VPN</sys:String>
+    <sys:String x:Key="Str_RuleActBlock">Блокировать</sys:String>
+    <sys:String x:Key="Str_Cancel">Отмена</sys:String>
+    <sys:String x:Key="Str_Save">Сохранить</sys:String>
+
+    <!-- Settings Extra -->
+    <sys:String x:Key="Str_PingModeTitle">Режим проверки пинга серверов (как в Incy)</sys:String>
+    <sys:String x:Key="Str_PingTcp">TCP-пинг (быстрый)</sys:String>
+    <sys:String x:Key="Str_PingUrl">URL-test (реальный VLESS-пинг)</sys:String>
+    <sys:String x:Key="Str_LocalProxyTitle">Локальный прокси (HTTP / SOCKS5)</sys:String>
+    <sys:String x:Key="Str_LocalProxySub">Адрес mixed-порта для ручной настройки приложений</sys:String>
+    <sys:String x:Key="Str_Apply">Применить</sys:String>
+    <sys:String x:Key="Str_DnsTitle">DNS-провайдер (DoH)</sys:String>
+    <sys:String x:Key="Str_TunStackTitle">Стек TUN-адаптера (для тестов UDP / игр / Discord)</sys:String>
+    <sys:String x:Key="Str_SaveWarp">Сохранить WARP</sys:String>
+    <sys:String x:Key="Str_ThemeTitle">Акцентный цвет интерфейса</sys:String>
+    <sys:String x:Key="Str_StartTab">Стартовая вкладка:</sys:String>
+    <sys:String x:Key="Str_ShowZapretDash">Показывать карточку Zapret на вкладке «Обзор»</sys:String>
+    <sys:String x:Key="Str_SendHwid">Передавать HWID при обновлении подписки (Remnawave)</sys:String>
+    <sys:String x:Key="Str_CopyHwid">Копировать HWID</sys:String>
+    <sys:String x:Key="Str_HotkeyVpn">Глобальный хоткей Ctrl + Alt + V (быстрое вкл/выкл VPN)</sys:String>
+    <sys:String x:Key="Str_HotkeyZapret">Глобальный хоткей Ctrl + Alt + Z (быстрое вкл/выкл Zapret)</sys:String>
+    <sys:String x:Key="Str_TrayNotif">Уведомления в системном трее (Kill Switch, переподключение, Zapret)</sys:String>
+    <sys:String x:Key="Str_Autostart">Автозапуск с Windows без окна UAC (Task Scheduler)</sys:String>
+    <sys:String x:Key="Str_AutoConnect">Автоматически подключать VPN при запуске программы</sys:String>
+    <sys:String x:Key="Str_AutoUpdateSub">Обновлять подписку автоматически при старте</sys:String>
+    <sys:String x:Key="Str_MinimizeTray">Сворачивать в системный трей при закрытии окна</sys:String>
+
+    <!-- Dashboard Bento Cards -->
+    <sys:String x:Key="Str_DlLabel">Загрузка (DL)</sys:String>
+    <sys:String x:Key="Str_UlLabel">Отдача (UL)</sys:String>
+    <sys:String x:Key="Str_SessionZero">Сессия: 0 Б</sys:String>
+    <sys:String x:Key="Str_SessionTime">Время сессии</sys:String>
+    <sys:String x:Key="Str_ExternalIp">Внешний VPN IP</sys:String>
+    <sys:String x:Key="Str_NotConnected">Не подключено</sys:String>
+    <sys:String x:Key="Str_SparklineTitle">График скорости в реальном времени</sys:String>
+    <sys:String x:Key="Str_SubHeader">ПОДПИСКА</sys:String>
+    <sys:String x:Key="Str_SubNotLoaded">Подписка не загружена</sys:String>
+    <sys:String x:Key="Str_SubHint">Обновите подписку во вкладке «Узлы» для отображения квоты</sys:String>
+    <sys:String x:Key="Str_ZapretDashTitle">Zapret (YouTube / Discord)</sys:String>
+    <sys:String x:Key="Str_ZapretAutoPickShort">Автоподбор</sys:String>
+
+    <!-- Servers View -->
+    <sys:String x:Key="Str_ServersTitle">Подписка и серверы</sys:String>
+    <sys:String x:Key="Str_AutoSelectBest">Автовыбор живого сервера (urltest)</sys:String>
+
+    <!-- Rules View Extra -->
+    <sys:String x:Key="Str_QuickAccessHdr">БЫСТРЫЙ ДОСТУП</sys:String>
+    <sys:String x:Key="Str_AppsBtnSub">Выбор .exe и запущенных окон</sys:String>
+    <sys:String x:Key="Str_PresetsBtnTitle">Наборы правил</sys:String>
+    <sys:String x:Key="Str_BaseFiltersHdr">БАЗОВЫЕ ФИЛЬТРЫ</sys:String>
+    <sys:String x:Key="Str_RuTraffic">RU-трафик</sys:String>
+    <sys:String x:Key="Str_AdBlockTitle">Блокировка рекламы</sys:String>
+    <sys:String x:Key="Str_ImportBtn">Импорт</sys:String>
+    <sys:String x:Key="Str_ExportBtn">Экспорт</sys:String>
+    <sys:String x:Key="Str_AddRuleBtn">+ Добавить</sys:String>
+
+    <!-- Settings Group 3 & 4 Extra -->
+    <sys:String x:Key="Str_ZapretBuiltInTitle">Встроенный zapret-discord-youtube</sys:String>
+    <sys:String x:Key="Str_ZapretUpdateBtn">Обновить</sys:String>
+    <sys:String x:Key="Str_ZapretAutoPickBtn">Автоподбор стратегии</sys:String>
+    <sys:String x:Key="Str_ZapretActiveStrat">Активная стратегия:</sys:String>
+    <sys:String x:Key="Str_ZapretUpdateIpSet">Обновить ipset</sys:String>
+    <sys:String x:Key="Str_ZapretLists">Списки:</sys:String>
+    <sys:String x:Key="Str_ZapretAutoUpd">Автообновление zapret-discord-youtube при запуске (GitHub Flowseal)</sys:String>
+    <sys:String x:Key="Str_CompatTitle">Совместимость с Radmin VPN и внешним zapret</sys:String>
+    <sys:String x:Key="Str_CompatCheckBtn">Проверить</sys:String>
+    <sys:String x:Key="Str_CompatRadmin">Совместимость с Radmin VPN (исключить сеть 26.0.0.0/8, LAN и процессы Radmin)</sys:String>
+    <sys:String x:Key="Str_CompatZapret">Совместимость с Zapret (winws.exe напрямую + мягкий TUN без strict_route)</sys:String>
+    <sys:String x:Key="Str_CompatAutoPause">Авто-пауза службы zapret при подключении VPN (и автозапуск обратно при отключении)</sys:String>
+    <sys:String x:Key="Str_ThemeCrimson">Алый Kagemusha</sys:String>
+    <sys:String x:Key="Str_ThemeIndigo">Индиго</sys:String>
+    <sys:String x:Key="Str_ThemeEmerald">Изумруд</sys:String>
+    <sys:String x:Key="Str_ThemeCyan">Титан</sys:String>
+    <sys:String x:Key="Str_Done">Готово</sys:String>
+    <sys:String x:Key="Str_Refresh">Обновить</sys:String>
+    <sys:String x:Key="Str_Select">Выбрать</sys:String>
+    <sys:String x:Key="Str_GamesDirect">Игры напрямую</sys:String>
+    <sys:String x:Key="Str_BrowseExeDisk">Добавить .exe с диска...</sys:String>
+    <sys:String x:Key="Str_ProviderLabel">Провайдер:</sys:String>
+    <sys:String x:Key="Str_ProviderAdd">+ Провайдер</sys:String>
+    <sys:String x:Key="Str_ProviderUpdateAll">Обновить всех</sys:String>
+    <sys:String x:Key="Str_UpdateApp">Обновить Kagemusha</sys:String>
+    <sys:String x:Key="Str_AutoUpdateApp">Автопроверка обновлений Kagemusha при запуске (GitHub)</sys:String>
+</ResourceDictionary>
