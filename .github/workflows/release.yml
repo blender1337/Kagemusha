@@ -1,0 +1,71 @@
+name: Build and Release Kagemusha
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-release:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 8 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Download latest sing-box core (windows-amd64)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $headers = @{ "User-Agent" = "Kagemusha-CI" }
+          $release = Invoke-RestMethod -Uri "https://api.github.com/repos/SagerNet/sing-box/releases/latest" -Headers $headers
+          $asset = $release.assets | Where-Object { $_.name -like "*windows-amd64.zip" } | Select-Object -First 1
+          if (-not $asset) { throw "sing-box windows-amd64.zip asset not found" }
+          $tmpDir = Join-Path $env:RUNNER_TEMP "singbox"
+          New-Item -ItemType Directory -Path $tmpDir -Force | Out-Null
+          $zipPath = Join-Path $tmpDir $asset.name
+          Invoke-WebRequest -Uri $asset.browser_download_url -OutFile $zipPath -Headers $headers
+          Expand-Archive -Path $zipPath -DestinationPath $tmpDir -Force
+          $exe = Get-ChildItem -Path $tmpDir -Recurse -Filter "sing-box.exe" | Select-Object -First 1
+          if (-not $exe) { throw "sing-box.exe not found in archive" }
+          New-Item -ItemType Directory -Path "core" -Force | Out-Null
+          Copy-Item $exe.FullName "core/sing-box.exe" -Force
+
+      - name: Publish Portable & Setup Installer
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          New-Item -ItemType Directory -Path "dist" -Force | Out-Null
+
+          dotnet publish Kagemusha.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=false -o dist/Kagemusha-Portable
+          if (Test-Path "dist/Kagemusha-Portable/data") {
+            Remove-Item -Recurse -Force "dist/Kagemusha-Portable/data"
+          }
+
+          Compress-Archive -Path "dist/Kagemusha-Portable/*" -DestinationPath "dist/Kagemusha-Portable.zip" -Force
+          Copy-Item "dist/Kagemusha-Portable.zip" "Installer/payload.zip" -Force
+
+          dotnet publish Installer/KagemushaSetup.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o dist/setup-out
+          Copy-Item "dist/setup-out/Kagemusha-Setup.exe" "dist/Kagemusha-Setup.exe" -Force
+
+          $h1 = (Get-FileHash "dist/Kagemusha-Setup.exe" -Algorithm SHA256).Hash.ToLower()
+          $h2 = (Get-FileHash "dist/Kagemusha-Portable.zip" -Algorithm SHA256).Hash.ToLower()
+          @("$h1  Kagemusha-Setup.exe", "$h2  Kagemusha-Portable.zip") | Set-Content "dist/sha256sum.txt" -Encoding ASCII
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            dist/Kagemusha-Setup.exe
+            dist/Kagemusha-Portable.zip
+            dist/sha256sum.txt
