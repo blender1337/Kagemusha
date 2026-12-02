@@ -597,12 +597,12 @@ public partial class MainWindow : Window
             if (_coreRunner.IsRunning)
             {
                 int checkPort = _settings.ProxyCheckPort > 0 ? _settings.ProxyCheckPort : 10808;
-                await Task.Delay(700);
-                bool ok = await NetworkEnvironmentService.VerifyProxyConnectivityAsync(checkPort, 3000);
+                await Task.Delay(1500);
+                bool ok = await NetworkEnvironmentService.VerifyProxyConnectivityAsync(checkPort, 4000);
                 if (!ok && _coreRunner.IsRunning)
                 {
-                    await Task.Delay(1200);
-                    ok = await NetworkEnvironmentService.VerifyProxyConnectivityAsync(checkPort, 3500);
+                    await Task.Delay(1500);
+                    ok = await NetworkEnvironmentService.VerifyProxyConnectivityAsync(checkPort, 4500);
                 }
                 if (!ok && _coreRunner.IsRunning && !_isExplicitDisconnect)
                 {
@@ -611,7 +611,7 @@ public partial class MainWindow : Window
                     _clashApi.Stop();
                     await _coreRunner.StopAsync(_activeTunInterfaceName);
                     await Task.Delay(500);
-                    await StartTunnelAsync();
+                    await StartTunnelAsync(restartZapret: false);
                 }
             }
         }
@@ -629,11 +629,11 @@ public partial class MainWindow : Window
         }
     }
 
-    private async Task StartTunnelAsync()
+    private async Task StartTunnelAsync(bool restartZapret = true)
     {
         CoreErrorBanner.Visibility = Visibility.Collapsed;
         PersistSettings();
-        if (_zapretService.IsRunning)
+        if (restartZapret && _zapretService.IsRunning)
         {
             await _zapretService.StartAsync(
                 _settings.ZapretStrategy,

@@ -246,8 +246,17 @@ public static class NetworkEnvironmentService
 
     public static async Task<bool> VerifyProxyConnectivityAsync(int proxyPort, int timeoutMs = 3000, CancellationToken ct = default)
     {
+        string[] probeUrls =
+        {
+            "https://cp.cloudflare.com/generate_204",
+            "https://www.gstatic.com/generate_204"
+        };
+
         try
         {
+            using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            linkedCts.CancelAfter(timeoutMs);
+
             using var handler = new HttpClientHandler
             {
                 Proxy = new WebProxy($"http://127.0.0.1:{proxyPort}"),
@@ -257,8 +266,32 @@ public static class NetworkEnvironmentService
             {
                 Timeout = TimeSpan.FromMilliseconds(timeoutMs)
             };
-            using HttpResponseMessage resp = await client.GetAsync("https://www.gstatic.com/generate_204", ct);
-            return (int)resp.StatusCode >= 200 && (int)resp.StatusCode < 400;
+
+            var tasks = probeUrls.Select(async url =>
+            {
+                try
+                {
+                    using HttpResponseMessage resp = await client.GetAsync(url, linkedCts.Token);
+                    return (int)resp.StatusCode >= 200 && (int)resp.StatusCode < 400;
+                }
+                catch
+                {
+                    return false;
+                }
+            }).ToList();
+
+            while (tasks.Count > 0)
+            {
+                Task<bool> finished = await Task.WhenAny(tasks);
+                tasks.Remove(finished);
+                if (await finished)
+                {
+                    linkedCts.Cancel();
+                    return true;
+                }
+            }
+
+            return false;
         }
         catch
         {
