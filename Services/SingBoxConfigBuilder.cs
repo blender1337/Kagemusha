@@ -165,7 +165,7 @@ public static partial class SingBoxConfigBuilder
                 ["tag"] = "tun-in",
                 ["interface_name"] = string.IsNullOrWhiteSpace(tunInterfaceName) ? "KagemushaTun" : tunInterfaceName,
                 ["address"] = new[] { "172.19.0.1/30" },
-                ["mtu"] = 1400,
+                ["mtu"] = 1500,
                 ["auto_route"] = true,
                 ["strict_route"] = !relaxStrict,
                 ["stack"] = stackStr
@@ -423,29 +423,10 @@ public static partial class SingBoxConfigBuilder
             },
             new()
             {
-                ["action"] = "sniff",
-                ["timeout"] = "1s"
-            },
-            new()
-            {
-                ["protocol"] = "dns",
-                ["action"] = "hijack-dns"
-            },
-            new()
-            {
                 ["process_name"] = new[] { "Kagemusha.exe" },
                 ["outbound"] = "direct"
             }
         };
-
-        if (settings.EnableAdBlock)
-        {
-            rules.Add(new Dictionary<string, object?>
-            {
-                ["rule_set"] = new[] { "geosite-category-ads-all" },
-                ["action"] = "reject"
-            });
-        }
 
         if (settings.CompatRadminVpn)
         {
@@ -474,16 +455,59 @@ public static partial class SingBoxConfigBuilder
         {
             rules.Add(new Dictionary<string, object?>
             {
-                ["protocol"] = new[] { "bittorrent" },
-                ["outbound"] = "direct"
-            });
-            rules.Add(new Dictionary<string, object?>
-            {
                 ["process_name"] = new[]
                 {
                     "qbittorrent.exe", "utorrent.exe", "bittorrent.exe",
                     "transmission-qt.exe", "deluge.exe", "mediaget.exe"
                 },
+                ["outbound"] = "direct"
+            });
+        }
+
+        // Direct process bypasses (e.g. cs2.exe, REPO.exe, Discord.exe) must match before sniff
+        // so encrypted game UDP streams never stall waiting for protocol detection.
+        foreach (RoutingRule userRule in activeRules)
+        {
+            if (userRule.Type != RuleType.ProcessName || userRule.Action != RuleAction.Direct)
+                continue;
+
+            string value = userRule.Value.Trim();
+            string lower = value.ToLowerInvariant();
+            rules.Add(new Dictionary<string, object?>
+            {
+                ["process_name"] = string.Equals(value, lower, StringComparison.Ordinal)
+                    ? new[] { value }
+                    : new[] { value, lower },
+                ["outbound"] = "direct"
+            });
+        }
+
+        rules.Add(new Dictionary<string, object?>
+        {
+            ["action"] = "sniff",
+            ["timeout"] = "300ms"
+        });
+
+        rules.Add(new Dictionary<string, object?>
+        {
+            ["protocol"] = "dns",
+            ["action"] = "hijack-dns"
+        });
+
+        if (settings.EnableAdBlock)
+        {
+            rules.Add(new Dictionary<string, object?>
+            {
+                ["rule_set"] = new[] { "geosite-category-ads-all" },
+                ["action"] = "reject"
+            });
+        }
+
+        if (settings.BypassTorrentsToDirect && settings.Mode != RoutingMode.Whitelist)
+        {
+            rules.Add(new Dictionary<string, object?>
+            {
+                ["protocol"] = new[] { "bittorrent" },
                 ["outbound"] = "direct"
             });
         }
@@ -507,6 +531,8 @@ public static partial class SingBoxConfigBuilder
 
         foreach (RoutingRule userRule in activeRules)
         {
+            if (userRule.Type == RuleType.ProcessName && userRule.Action == RuleAction.Direct)
+                continue;
             string value = userRule.Value.Trim();
             var entry = new Dictionary<string, object?>();
 
