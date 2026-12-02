@@ -416,6 +416,8 @@ public partial class MainWindow : Window
 
         VlessNode? selected = filtered.FirstOrDefault(n =>
             string.Equals(n.Name, _settings.SelectedNodeName, StringComparison.Ordinal))
+            ?? filtered.FirstOrDefault(n =>
+                string.Equals(n.DisplayName, _settings.SelectedNodeName, StringComparison.Ordinal))
             ?? filtered.FirstOrDefault();
 
         if (selected != null)
@@ -510,6 +512,7 @@ public partial class MainWindow : Window
 
     private VlessNode? GetSelectedNode() =>
         _allNodes.FirstOrDefault(n => string.Equals(n.Name, _settings.SelectedNodeName, StringComparison.Ordinal))
+        ?? _allNodes.FirstOrDefault(n => string.Equals(n.DisplayName, _settings.SelectedNodeName, StringComparison.Ordinal))
         ?? _allNodes.FirstOrDefault(n => !SubscriptionService.IsPlaceholderNode(n))
         ?? _allNodes.FirstOrDefault();
 
@@ -3256,7 +3259,7 @@ public partial class MainWindow : Window
                 VlessNode? current = GetSelectedNode();
                 int idx = current == null ? -1 : candidates.FindIndex(n => string.Equals(n.DisplayName, current.DisplayName, StringComparison.Ordinal));
                 VlessNode next = candidates[(idx + 1) % candidates.Count];
-                _settings.SelectedNodeName = next.DisplayName;
+                _settings.SelectedNodeName = next.Name;
                 PersistSettings();
                 AppendLog($"[Watchdog] Переключение на резервный узел: {next.DisplayName}");
             }
