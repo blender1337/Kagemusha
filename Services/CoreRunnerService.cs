@@ -8,6 +8,9 @@ namespace Kagemusha.Services;
 
 public sealed partial class CoreRunnerService : IDisposable
 {
+    private const string InboundFirewallRuleName = "Kagemusha_SingBox_Inbound";
+    private static bool _firewallInboundEnsured;
+
     private readonly string _singBoxExePath;
     private readonly object _sync = new();
     private Process? _process;
@@ -36,6 +39,51 @@ public sealed partial class CoreRunnerService : IDisposable
 
     public static string StripAnsi(string input) =>
         string.IsNullOrEmpty(input) ? string.Empty : AnsiEscapeRegex().Replace(input, string.Empty);
+
+    private void EnsureSingBoxFirewallInboundRule()
+    {
+        if (_firewallInboundEnsured || !File.Exists(_singBoxExePath))
+        {
+            return;
+        }
+
+        try
+        {
+            static int RunNetsh(string args)
+            {
+                var psi = new ProcessStartInfo
+                {
+                    FileName = "netsh.exe",
+                    Arguments = args,
+                    UseShellExecute = false,
+                    CreateNoWindow = true,
+                    RedirectStandardOutput = true,
+                    RedirectStandardError = true
+                };
+                using var proc = Process.Start(psi);
+                if (proc == null)
+                {
+                    return -1;
+                }
+
+                proc.WaitForExit(3000);
+                return proc.ExitCode;
+            }
+
+            RunNetsh($"advfirewall firewall delete rule name=\"{InboundFirewallRuleName}\"");
+            int exitCode = RunNetsh(
+                $"advfirewall firewall add rule name=\"{InboundFirewallRuleName}\" dir=in action=allow program=\"{_singBoxExePath}\" enable=yes profile=any");
+
+            if (exitCode == 0)
+            {
+                _firewallInboundEnsured = true;
+            }
+        }
+        catch (Exception ex)
+        {
+            LogReceived?.Invoke($"[Kagemusha] Не удалось добавить правило Firewall для sing-box: {ex.Message}");
+        }
+    }
 
     public async Task<(bool Success, string Output)> CheckConfigAsync(string configPath)
     {
@@ -77,6 +125,7 @@ public sealed partial class CoreRunnerService : IDisposable
         if (!string.IsNullOrWhiteSpace(tunInterfaceName))
         {
             await Task.Run(CleanupDisconnectedWintunDevices);
+            await Task.Run(EnsureSingBoxFirewallInboundRule);
         }
 
         (bool ok, string checkOutput) = await CheckConfigAsync(configPath);

@@ -165,10 +165,11 @@ public static partial class SingBoxConfigBuilder
                 ["tag"] = "tun-in",
                 ["interface_name"] = string.IsNullOrWhiteSpace(tunInterfaceName) ? "KagemushaTun" : tunInterfaceName,
                 ["address"] = new[] { "172.19.0.1/30" },
-                ["mtu"] = 1500,
+                ["mtu"] = 1400,
                 ["auto_route"] = true,
                 ["strict_route"] = !relaxStrict,
-                ["stack"] = stackStr
+                ["stack"] = stackStr,
+                ["endpoint_independent_nat"] = true
             };
 
             if (relaxStrict)
@@ -423,6 +424,11 @@ public static partial class SingBoxConfigBuilder
             },
             new()
             {
+                ["network"] = new[] { "icmp" },
+                ["outbound"] = "direct"
+            },
+            new()
+            {
                 ["process_name"] = new[] { "Kagemusha.exe" },
                 ["outbound"] = "direct"
             }
@@ -464,38 +470,28 @@ public static partial class SingBoxConfigBuilder
             });
         }
 
-        // Direct process bypasses (e.g. cs2.exe, REPO.exe, Discord.exe) must match before sniff
-        // so encrypted game UDP streams never stall waiting for protocol detection.
-        foreach (RoutingRule userRule in activeRules)
+        bool sniffInserted = false;
+        void EnsureSniff()
         {
-            if (userRule.Type != RuleType.ProcessName || userRule.Action != RuleAction.Direct)
-                continue;
+            if (sniffInserted)
+                return;
 
-            string value = userRule.Value.Trim();
-            string lower = value.ToLowerInvariant();
+            sniffInserted = true;
             rules.Add(new Dictionary<string, object?>
             {
-                ["process_name"] = string.Equals(value, lower, StringComparison.Ordinal)
-                    ? new[] { value }
-                    : new[] { value, lower },
-                ["outbound"] = "direct"
+                ["action"] = "sniff",
+                ["timeout"] = "300ms"
+            });
+            rules.Add(new Dictionary<string, object?>
+            {
+                ["protocol"] = "dns",
+                ["action"] = "hijack-dns"
             });
         }
 
-        rules.Add(new Dictionary<string, object?>
-        {
-            ["action"] = "sniff",
-            ["timeout"] = "300ms"
-        });
-
-        rules.Add(new Dictionary<string, object?>
-        {
-            ["protocol"] = "dns",
-            ["action"] = "hijack-dns"
-        });
-
         if (settings.EnableAdBlock)
         {
+            EnsureSniff();
             rules.Add(new Dictionary<string, object?>
             {
                 ["rule_set"] = new[] { "geosite-category-ads-all" },
@@ -505,6 +501,7 @@ public static partial class SingBoxConfigBuilder
 
         if (settings.BypassTorrentsToDirect && settings.Mode != RoutingMode.Whitelist)
         {
+            EnsureSniff();
             rules.Add(new Dictionary<string, object?>
             {
                 ["protocol"] = new[] { "bittorrent" },
@@ -514,6 +511,7 @@ public static partial class SingBoxConfigBuilder
 
         if (settings.Mode == RoutingMode.Whitelist && settings.RussianSitesThroughVpn)
         {
+            EnsureSniff();
             rules.Add(new Dictionary<string, object?>
             {
                 ["rule_set"] = new[] { "geosite-ru" },
@@ -522,6 +520,7 @@ public static partial class SingBoxConfigBuilder
         }
         else if (settings.Mode == RoutingMode.Blacklist && !settings.RussianSitesThroughVpn)
         {
+            EnsureSniff();
             rules.Add(new Dictionary<string, object?>
             {
                 ["rule_set"] = new[] { "geosite-ru" },
@@ -531,10 +530,13 @@ public static partial class SingBoxConfigBuilder
 
         foreach (RoutingRule userRule in activeRules)
         {
-            if (userRule.Type == RuleType.ProcessName && userRule.Action == RuleAction.Direct)
-                continue;
             string value = userRule.Value.Trim();
             var entry = new Dictionary<string, object?>();
+
+            if (userRule.Type is RuleType.DomainSuffix or RuleType.DomainKeyword or RuleType.Geosite)
+            {
+                EnsureSniff();
+            }
 
             switch (userRule.Type)
             {
