@@ -477,8 +477,17 @@ public static partial class SingBoxConfigBuilder
                 return;
 
             sniffInserted = true;
+            // Sniff TCP (HTTP/TLS) and QUIC (UDP 443/8443) only so gaming UDP never stalls in protocol detection.
             rules.Add(new Dictionary<string, object?>
             {
+                ["network"] = new[] { "tcp" },
+                ["action"] = "sniff",
+                ["timeout"] = "300ms"
+            });
+            rules.Add(new Dictionary<string, object?>
+            {
+                ["network"] = new[] { "udp" },
+                ["port"] = new[] { 443, 8443 },
                 ["action"] = "sniff",
                 ["timeout"] = "300ms"
             });
