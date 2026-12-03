@@ -19,7 +19,8 @@ public static partial class SingBoxConfigBuilder
         IReadOnlyList<VlessNode>? allNodes = null,
         Dictionary<string, string>? outTagToNodeName = null,
         IReadOnlyDictionary<string, string>? localRuleSetPaths = null,
-        string tunInterfaceName = "KagemushaTun")
+        string tunInterfaceName = "KagemushaTun",
+        Dictionary<string, string>? outNodeNameToTag = null)
     {
         List<RoutingRule> activeRules = settings.Mode == RoutingMode.Global
             ? new List<RoutingRule>()
@@ -61,7 +62,7 @@ public static partial class SingBoxConfigBuilder
         };
 
         var inbounds = BuildInbounds(settings, checkPort, sysProxyPort, tunInterfaceName);
-        var outbounds = BuildOutbounds(settings, node, allNodes, outTagToNodeName);
+        var outbounds = BuildOutbounds(settings, node, allNodes, outTagToNodeName, outNodeNameToTag);
 
         var experimental = new Dictionary<string, object?>
         {
@@ -210,51 +211,86 @@ public static partial class SingBoxConfigBuilder
         AppSettings settings,
         VlessNode selectedNode,
         IReadOnlyList<VlessNode>? allNodes,
-        Dictionary<string, string>? outTagToNodeName)
+        Dictionary<string, string>? outTagToNodeName,
+        Dictionary<string, string>? outNodeNameToTag)
     {
         var outbounds = new List<object>();
 
         List<VlessNode> realNodes = (allNodes ?? Array.Empty<VlessNode>())
             .Where(n => !SubscriptionService.IsPlaceholderNode(n))
             .OrderByDescending(n => n.IsFavorite)
-            .Take(25)
+            .Take(100)
             .ToList();
+
+        if (!SubscriptionService.IsPlaceholderNode(selectedNode) &&
+            !realNodes.Any(n => string.Equals(n.Name, selectedNode.Name, StringComparison.Ordinal)))
+        {
+            realNodes.Insert(0, selectedNode);
+        }
+        else if (realNodes.Count == 0)
+        {
+            realNodes.Add(selectedNode);
+        }
 
         bool useWarpChain = settings.EnableWarpChain && !string.IsNullOrWhiteSpace(settings.WarpPrivateKey);
         string mainProxyTag = useWarpChain ? "proxy-hop" : "proxy";
 
-        if (settings.AutoSelectBest && realNodes.Count >= 2)
+        var memberTags = new List<string>(realNodes.Count);
+        string? selectedTag = null;
+
+        for (int i = 0; i < realNodes.Count; i++)
         {
-            var memberTags = new List<string>();
-            for (int i = 0; i < realNodes.Count; i++)
+            VlessNode current = realNodes[i];
+            string tag = $"node-{i}";
+            memberTags.Add(tag);
+            outbounds.Add(BuildVlessOutbound(current, tag));
+
+            if (outTagToNodeName != null)
             {
-                string tag = $"node-{i}";
-                memberTags.Add(tag);
-                outbounds.Add(BuildVlessOutbound(realNodes[i], tag));
-                if (outTagToNodeName != null)
-                {
-                    outTagToNodeName[tag] = realNodes[i].DisplayName;
-                }
+                outTagToNodeName[tag] = current.DisplayName;
             }
 
+            if (outNodeNameToTag != null && !string.IsNullOrEmpty(current.Name))
+            {
+                outNodeNameToTag.TryAdd(current.Name, tag);
+            }
+
+            if (selectedTag == null &&
+                (string.Equals(current.Name, selectedNode.Name, StringComparison.Ordinal) ||
+                 string.Equals(current.DisplayName, selectedNode.DisplayName, StringComparison.Ordinal)))
+            {
+                selectedTag = tag;
+            }
+        }
+
+        selectedTag ??= memberTags[0];
+
+        var selectorMembers = new List<string>();
+        if (realNodes.Count >= 2)
+        {
+            const string autoTag = "auto-urltest";
             outbounds.Add(new Dictionary<string, object?>
             {
                 ["type"] = "urltest",
-                ["tag"] = mainProxyTag,
+                ["tag"] = autoTag,
                 ["outbounds"] = memberTags,
                 ["url"] = "https://cp.cloudflare.com/generate_204",
                 ["interval"] = "3m",
                 ["tolerance"] = 50
             });
+            selectorMembers.Add(autoTag);
         }
-        else
+
+        selectorMembers.AddRange(memberTags);
+
+        outbounds.Add(new Dictionary<string, object?>
         {
-            outbounds.Add(BuildVlessOutbound(selectedNode, mainProxyTag));
-            if (outTagToNodeName != null)
-            {
-                outTagToNodeName[mainProxyTag] = selectedNode.DisplayName;
-            }
-        }
+            ["type"] = "selector",
+            ["tag"] = mainProxyTag,
+            ["outbounds"] = selectorMembers,
+            ["default"] = settings.AutoSelectBest && realNodes.Count >= 2 ? "auto-urltest" : selectedTag,
+            ["interrupt_exist_connections"] = true
+        });
 
         if (useWarpChain)
         {
@@ -396,6 +432,28 @@ public static partial class SingBoxConfigBuilder
             dnsRules.Add(new Dictionary<string, object?>
             {
                 ["rule_set"] = geosites,
+                ["server"] = targetDnsServer
+            });
+        }
+
+        var processNames = activeRules
+            .Where(r => r.Action == targetAction && r.Type == RuleType.ProcessName)
+            .SelectMany(r =>
+            {
+                string val = r.Value.Trim();
+                string lower = val.ToLowerInvariant();
+                return string.Equals(val, lower, StringComparison.Ordinal)
+                    ? new[] { val }
+                    : new[] { val, lower };
+            })
+            .Distinct(StringComparer.Ordinal)
+            .ToList();
+
+        if (processNames.Count > 0)
+        {
+            dnsRules.Add(new Dictionary<string, object?>
+            {
+                ["process_name"] = processNames,
                 ["server"] = targetDnsServer
             });
         }

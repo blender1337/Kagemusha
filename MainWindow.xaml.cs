@@ -38,11 +38,14 @@ public partial class MainWindow : Window
     private AppSettings _settings = new();
     private List<VlessNode> _allNodes = new();
     private Dictionary<string, string> _tagToNodeName = new(StringComparer.OrdinalIgnoreCase);
+    private Dictionary<string, string> _nodeNameToTag = new(StringComparer.Ordinal);
+    private string _activeSelectorGroupTag = "proxy";
     private string _activeTunInterfaceName = "KagemushaTun";
     private string? _activeUrlTestNodeName;
     private DateTime? _connectedSinceUtc;
     private long _sessionDlBytes;
     private long _sessionUlBytes;
+    private CancellationTokenSource? _restartDebounceCts;
     private bool _isInitializing = true;
     private bool _isExplicitExit;
     private bool _isExplicitDisconnect;
@@ -683,6 +686,7 @@ public partial class MainWindow : Window
             msg => Dispatcher.BeginInvoke(() => AppendLog(msg)));
 
         var tagMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        var nodeNameToTag = new Dictionary<string, string>(StringComparer.Ordinal);
         string apiSecret = Convert.ToHexString(RandomNumberGenerator.GetBytes(16)).ToLowerInvariant();
         string configJson = SingBoxConfigBuilder.BuildJson(
             _settings,
@@ -692,9 +696,14 @@ public partial class MainWindow : Window
             _allNodes,
             tagMap,
             localRuleSets,
-            _activeTunInterfaceName);
+            _activeTunInterfaceName,
+            nodeNameToTag);
 
         _tagToNodeName = tagMap;
+        _nodeNameToTag = nodeNameToTag;
+        _activeSelectorGroupTag = (_settings.EnableWarpChain && !string.IsNullOrWhiteSpace(_settings.WarpPrivateKey))
+            ? "proxy-hop"
+            : "proxy";
         _activeUrlTestNodeName = null;
         await File.WriteAllTextAsync(_settingsService.GeneratedConfigPath, configJson);
 
@@ -719,7 +728,8 @@ public partial class MainWindow : Window
                     _allNodes,
                     tagMap,
                     localRuleSets,
-                    _activeTunInterfaceName);
+                    _activeTunInterfaceName,
+                    nodeNameToTag);
                 await File.WriteAllTextAsync(_settingsService.GeneratedConfigPath, retryJson);
                 await _coreRunner.StartAsync(_settingsService.GeneratedConfigPath, _activeTunInterfaceName);
                 await Task.Delay(350);
@@ -748,10 +758,102 @@ public partial class MainWindow : Window
         _clashApi.Start(_settings.ClashApiPort, apiSecret);
 
         UpdateConnectionUi(true, node.DisplayName);
+        string? desiredTag = _settings.AutoSelectBest && _nodeNameToTag.Count >= 2
+            ? "auto-urltest"
+            : (_nodeNameToTag.TryGetValue(node.Name, out string? mappedTag) ? mappedTag : null);
+        if (!string.IsNullOrWhiteSpace(desiredTag))
+        {
+            _ = SyncSelectorAfterStartAsync(_activeSelectorGroupTag, desiredTag);
+        }
+
         _ = RefreshExitIpAsync();
         if (_settings.AutoSelectBest)
         {
             _ = RefreshUrlTestActiveNodeAsync();
+        }
+    }
+
+    private async Task SyncSelectorAfterStartAsync(string selectorTag, string targetTag)
+    {
+        for (int attempt = 0; attempt < 4; attempt++)
+        {
+            await Task.Delay(attempt == 0 ? 250 : 400);
+            if (!_coreRunner.IsRunning)
+            {
+                return;
+            }
+
+            if (await _clashApi.SelectOutboundAsync(selectorTag, targetTag))
+            {
+                return;
+            }
+        }
+    }
+
+    private async Task SwitchActiveNodeOrRestartAsync()
+    {
+        _watchdogFailures = 0;
+        if (!_coreRunner.IsRunning || _isTransitioning)
+        {
+            return;
+        }
+
+        string? targetTag = null;
+        if (_settings.AutoSelectBest && _nodeNameToTag.Count >= 2)
+        {
+            targetTag = "auto-urltest";
+        }
+        else
+        {
+            VlessNode? selected = GetSelectedNode();
+            if (selected != null)
+            {
+                _nodeNameToTag.TryGetValue(selected.Name, out targetTag);
+            }
+        }
+
+        if (!string.IsNullOrWhiteSpace(targetTag) &&
+            await _clashApi.SelectOutboundAsync(_activeSelectorGroupTag, targetTag))
+        {
+            _activeUrlTestNodeName = null;
+            VlessNode? current = GetSelectedNode();
+            UpdateConnectionUi(true, _settings.AutoSelectBest ? null : current?.DisplayName);
+            AppendLog($"[Kagemusha] Горячее переключение узла -> {(_settings.AutoSelectBest ? "Автовыбор (urltest)" : current?.DisplayName)}");
+            _ = RefreshExitIpAsync();
+            if (_settings.AutoSelectBest)
+            {
+                _ = RefreshUrlTestActiveNodeAsync();
+            }
+            return;
+        }
+
+        await RestartTunnelIfRunningAsync();
+    }
+
+    private async Task RestartTunnelDebouncedAsync(int delayMs = 400)
+    {
+        if (!_coreRunner.IsRunning)
+        {
+            return;
+        }
+
+        _restartDebounceCts?.Cancel();
+        _restartDebounceCts?.Dispose();
+        var cts = new CancellationTokenSource();
+        _restartDebounceCts = cts;
+
+        try
+        {
+            await Task.Delay(delayMs, cts.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+
+        if (!cts.IsCancellationRequested)
+        {
+            await RestartTunnelIfRunningAsync();
         }
     }
 
@@ -1048,7 +1150,7 @@ public partial class MainWindow : Window
         _settings.AutoSelectBest = AutoSelectCheck.IsChecked == true;
         PersistSettings();
         UpdateConnectionUi(_coreRunner.IsRunning, GetSelectedNode()?.DisplayName);
-        await RestartTunnelIfRunningAsync();
+        await SwitchActiveNodeOrRestartAsync();
     }
 
     private void SubscriptionUrlBox_LostFocus(object sender, RoutedEventArgs e)
@@ -1324,7 +1426,7 @@ public partial class MainWindow : Window
             RefreshNodesView();
             PersistSettings();
             AppendLog($"[Kagemusha] Выбран лучший сервер: {best.DisplayName} ({best.PingLabel})");
-            await RestartTunnelIfRunningAsync();
+            await SwitchActiveNodeOrRestartAsync();
         }
         finally
         {
@@ -1349,7 +1451,7 @@ public partial class MainWindow : Window
 
         PersistSettings();
         UpdateConnectionUi(_coreRunner.IsRunning, node.DisplayName);
-        await RestartTunnelIfRunningAsync();
+        await SwitchActiveNodeOrRestartAsync();
     }
 
     private async void ConnModeRadio_Checked(object sender, RoutedEventArgs e)
@@ -1390,7 +1492,7 @@ public partial class MainWindow : Window
 
         PersistSettings();
         UpdateConnectionUi(_coreRunner.IsRunning, GetSelectedNode()?.DisplayName);
-        await RestartTunnelIfRunningAsync();
+        await RestartTunnelDebouncedAsync();
     }
 
     private async void RulesTopMode_Checked(object sender, RoutedEventArgs e)
@@ -1414,7 +1516,7 @@ public partial class MainWindow : Window
 
         PersistSettings();
         UpdateConnectionUi(_coreRunner.IsRunning, GetSelectedNode()?.DisplayName);
-        await RestartTunnelIfRunningAsync();
+        await RestartTunnelDebouncedAsync();
     }
 
     private async Task ApplyTrayConnectionModeAsync(ConnectionMode mode)
@@ -1453,7 +1555,7 @@ public partial class MainWindow : Window
         _isInitializing = false;
         PersistSettings();
         UpdateConnectionUi(_coreRunner.IsRunning, node.DisplayName);
-        await RestartTunnelIfRunningAsync();
+        await SwitchActiveNodeOrRestartAsync();
     }
 
     private async Task ApplyTrayAutoSelectAsync(bool enabled)
@@ -1464,7 +1566,7 @@ public partial class MainWindow : Window
         _isInitializing = false;
         PersistSettings();
         UpdateConnectionUi(_coreRunner.IsRunning, GetSelectedNode()?.DisplayName);
-        await RestartTunnelIfRunningAsync();
+        await SwitchActiveNodeOrRestartAsync();
     }
 
     private void RuleSearchBox_TextChanged(object sender, TextChangedEventArgs e)
@@ -1806,7 +1908,7 @@ public partial class MainWindow : Window
                 : TunStack.Gvisor;
 
         PersistSettings();
-        await RestartTunnelIfRunningAsync();
+        await RestartTunnelDebouncedAsync();
     }
 
     private async void DnsRadio_Checked(object sender, RoutedEventArgs e)
@@ -1823,7 +1925,7 @@ public partial class MainWindow : Window
                 : DnsProvider.Cloudflare;
 
         PersistSettings();
-        await RestartTunnelIfRunningAsync();
+        await RestartTunnelDebouncedAsync();
     }
 
     private async void CompatSetting_Click(object sender, RoutedEventArgs e)
@@ -1844,7 +1946,7 @@ public partial class MainWindow : Window
 
         PersistSettings();
         RefreshCompatibilityStatus();
-        await RestartTunnelIfRunningAsync();
+        await RestartTunnelDebouncedAsync();
     }
 
     private void RefreshCompatStatus_Click(object sender, RoutedEventArgs e) => RefreshCompatibilityStatus();
@@ -3215,22 +3317,18 @@ public partial class MainWindow : Window
             return;
         }
 
+        if (_settings.AutoSelectBest)
+        {
+            _watchdogFailures = 0;
+            return;
+        }
+
         _isWatchdogChecking = true;
         try
         {
             int checkPort = _settings.ProxyCheckPort > 0 ? _settings.ProxyCheckPort : 10808;
-            using var handler = new System.Net.Http.HttpClientHandler
-            {
-                Proxy = new System.Net.WebProxy($"http://127.0.0.1:{checkPort}"),
-                UseProxy = true
-            };
-            using var client = new System.Net.Http.HttpClient(handler)
-            {
-                Timeout = TimeSpan.FromMilliseconds(3500)
-            };
-
-            using var resp = await client.GetAsync("https://www.gstatic.com/generate_204");
-            if ((int)resp.StatusCode >= 200 && (int)resp.StatusCode < 400)
+            bool ok = await NetworkEnvironmentService.VerifyProxyConnectivityAsync(checkPort, 4000);
+            if (ok)
             {
                 _watchdogFailures = 0;
                 return;
@@ -3257,13 +3355,17 @@ public partial class MainWindow : Window
             if (candidates.Count > 1)
             {
                 VlessNode? current = GetSelectedNode();
-                int idx = current == null ? -1 : candidates.FindIndex(n => string.Equals(n.DisplayName, current.DisplayName, StringComparison.Ordinal));
+                int idx = current == null ? -1 : candidates.FindIndex(n => string.Equals(n.Name, current.Name, StringComparison.Ordinal));
                 VlessNode next = candidates[(idx + 1) % candidates.Count];
                 _settings.SelectedNodeName = next.Name;
+                bool prevInit = _isInitializing;
+                _isInitializing = true;
+                RefreshNodesView();
+                _isInitializing = prevInit;
                 PersistSettings();
                 AppendLog($"[Watchdog] Переключение на резервный узел: {next.DisplayName}");
             }
-            await RestartTunnelIfRunningAsync();
+            await SwitchActiveNodeOrRestartAsync();
         }
     }
 

@@ -175,6 +175,40 @@ public sealed class ClashApiService : IDisposable
         }
     }
 
+    public async Task<bool> SelectOutboundAsync(
+        string selectorTag,
+        string targetTag,
+        CancellationToken cancellationToken = default)
+    {
+        HttpClient? client;
+        int port;
+        lock (_sync)
+        {
+            client = _apiClient;
+            port = _port;
+        }
+
+        if (client == null || port <= 0 || string.IsNullOrWhiteSpace(selectorTag) || string.IsNullOrWhiteSpace(targetTag))
+        {
+            return false;
+        }
+
+        try
+        {
+            string payload = JsonSerializer.Serialize(new { name = targetTag });
+            using var content = new StringContent(payload, Encoding.UTF8, "application/json");
+            using HttpResponseMessage resp = await client.PutAsync(
+                $"http://127.0.0.1:{port}/proxies/{Uri.EscapeDataString(selectorTag)}",
+                content,
+                cancellationToken);
+            return resp.IsSuccessStatusCode;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
     public async Task<string?> GetActiveUrlTestNodeTagAsync(CancellationToken cancellationToken = default)
     {
         HttpClient? client;
@@ -190,19 +224,30 @@ public sealed class ClashApiService : IDisposable
             return null;
         }
 
-        try
+        foreach (string groupTag in new[] { "auto-urltest", "proxy" })
         {
-            string json = await client.GetStringAsync($"http://127.0.0.1:{port}/proxies/proxy", cancellationToken);
-            using JsonDocument doc = JsonDocument.Parse(json);
-            if (doc.RootElement.TryGetProperty("now", out JsonElement nowEl) &&
-                nowEl.ValueKind == JsonValueKind.String)
+            try
             {
-                return nowEl.GetString();
+                using HttpResponseMessage resp = await client.GetAsync(
+                    $"http://127.0.0.1:{port}/proxies/{Uri.EscapeDataString(groupTag)}",
+                    cancellationToken);
+                if (!resp.IsSuccessStatusCode)
+                {
+                    continue;
+                }
+
+                string json = await resp.Content.ReadAsStringAsync(cancellationToken);
+                using JsonDocument doc = JsonDocument.Parse(json);
+                if (doc.RootElement.TryGetProperty("now", out JsonElement nowEl) &&
+                    nowEl.ValueKind == JsonValueKind.String)
+                {
+                    return nowEl.GetString();
+                }
             }
-        }
-        catch
-        {
-            // Ignore transient API errors.
+            catch
+            {
+                // Ignore transient API errors.
+            }
         }
 
         return null;
@@ -229,7 +274,7 @@ public sealed class ClashApiService : IDisposable
         try
         {
             string url =
-                $"http://127.0.0.1:{port}/proxies/{Uri.EscapeDataString(outboundTag)}/delay?timeout={timeoutMs}&url={Uri.EscapeDataString("https://www.gstatic.com/generate_204")}";
+                $"http://127.0.0.1:{port}/proxies/{Uri.EscapeDataString(outboundTag)}/delay?timeout={timeoutMs}&url={Uri.EscapeDataString("https://cp.cloudflare.com/generate_204")}";
             using var resp = await client.GetAsync(url, cancellationToken);
             if (!resp.IsSuccessStatusCode)
             {
