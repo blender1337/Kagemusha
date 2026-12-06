@@ -227,7 +227,7 @@ internal sealed class SetupForm : Form
             _progress.Value = 15;
             await Task.Run(() =>
             {
-                foreach (string name in new[] { "Kagemusha", "sing-box", "winws" })
+                foreach (string name in new[] { "Kagemusha", "sing-box", "winws", "winws2" })
                 {
                     foreach (Process p in Process.GetProcessesByName(name))
                     {
@@ -331,17 +331,42 @@ internal sealed class SetupForm : Form
                 Environment.GetFolderPath(Environment.SpecialFolder.CommonPrograms),
                 "Kagemusha");
 
-            string cmdBody = string.Join("\r\n", new[]
+            string trimmedDir = installDir.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+            string leafName = Path.GetFileName(trimmedDir);
+            string? rootPath = Path.GetPathRoot(trimmedDir);
+            bool safeWholeDirDelete = !string.IsNullOrWhiteSpace(leafName) &&
+                                      !string.Equals(trimmedDir, rootPath?.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar), StringComparison.OrdinalIgnoreCase) &&
+                                      string.Equals(leafName, "Kagemusha", StringComparison.OrdinalIgnoreCase);
+
+            var cmdLines = new List<string>
             {
                 "@echo off",
                 "taskkill /F /IM Kagemusha.exe >nul 2>&1",
                 "taskkill /F /IM sing-box.exe >nul 2>&1",
                 "taskkill /F /IM winws.exe >nul 2>&1",
+                "taskkill /F /IM winws2.exe >nul 2>&1",
+                "netsh advfirewall firewall delete rule name=\"Kagemusha_SingBox_Inbound\" >nul 2>&1",
+                "netsh advfirewall firewall delete rule name=\"KagemushaKillSwitch_BlockOut\" >nul 2>&1",
+                "netsh advfirewall firewall delete rule name=\"KagemushaKillSwitch_AllowCore\" >nul 2>&1",
+                "netsh advfirewall firewall delete rule name=\"KagemushaKillSwitch_AllowApp\" >nul 2>&1",
+                "netsh advfirewall firewall delete rule name=\"KagemushaKillSwitch_AllowLan\" >nul 2>&1",
+                "netsh advfirewall firewall delete rule name=\"KagemushaKillSwitch_AllowDns\" >nul 2>&1",
+                "schtasks /Delete /TN \"KagemushaAutostart\" /F >nul 2>&1",
                 $"del /F /Q \"{desktopLnk}\" >nul 2>&1",
                 $"rmdir /S /Q \"{startDir}\" >nul 2>&1",
-                "reg delete \"HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Kagemusha\" /f >nul 2>&1",
-                $"start \"\" /b cmd /c \"timeout /t 1 >nul & rmdir /S /Q \"\"{installDir}\"\"\""
-            });
+                "reg delete \"HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Kagemusha\" /f >nul 2>&1"
+            };
+
+            if (safeWholeDirDelete)
+            {
+                cmdLines.Add($"start \"\" /b cmd /c \"timeout /t 1 >nul & rmdir /S /Q \"\"{trimmedDir}\"\"\"");
+            }
+            else
+            {
+                cmdLines.Add($"start \"\" /b cmd /c \"timeout /t 1 >nul & rmdir /S /Q \"\"{Path.Combine(trimmedDir, "core")}\"\" & rmdir /S /Q \"\"{Path.Combine(trimmedDir, "data")}\"\" & del /F /Q \"\"{exePath}\"\" & del /F /Q \"\"{uninstallCmd}\"\"\"");
+            }
+
+            string cmdBody = string.Join("\r\n", cmdLines);
             File.WriteAllText(uninstallCmd, cmdBody);
 
             using RegistryKey? key = Registry.LocalMachine.CreateSubKey(

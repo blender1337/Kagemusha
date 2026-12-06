@@ -9,6 +9,7 @@ public static class KillSwitchService
     private const string AllowSingBoxRuleName = "KagemushaKillSwitch_AllowCore";
     private const string AllowAppRuleName = "KagemushaKillSwitch_AllowApp";
     private const string AllowLanRuleName = "KagemushaKillSwitch_AllowLan";
+    private const string AllowDnsRuleName = "KagemushaKillSwitch_AllowDns";
 
     public static bool IsEngaged { get; private set; }
 
@@ -31,6 +32,12 @@ public static class KillSwitchService
                 RunNetsh($"advfirewall firewall add rule name=\"{AllowAppRuleName}\" dir=out action=allow program=\"{appExe}\" enable=yes");
             }
 
+            string svchostExe = Path.Combine(Environment.SystemDirectory, "svchost.exe");
+            if (File.Exists(svchostExe))
+            {
+                RunNetsh($"advfirewall firewall add rule name=\"{AllowDnsRuleName}\" dir=out action=allow program=\"{svchostExe}\" protocol=UDP remoteport=53 enable=yes");
+            }
+
             RunNetsh($"advfirewall firewall add rule name=\"{BlockRuleName}\" dir=out action=block enable=yes");
             IsEngaged = true;
         }
@@ -48,6 +55,7 @@ public static class KillSwitchService
             RunNetsh($"advfirewall firewall delete rule name=\"{AllowSingBoxRuleName}\"");
             RunNetsh($"advfirewall firewall delete rule name=\"{AllowAppRuleName}\"");
             RunNetsh($"advfirewall firewall delete rule name=\"{AllowLanRuleName}\"");
+            RunNetsh($"advfirewall firewall delete rule name=\"{AllowDnsRuleName}\"");
         }
         catch
         {

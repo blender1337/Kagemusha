@@ -80,6 +80,7 @@ public static class CoreUpdateService
 
         string? zipUrl = null;
         string? zipName = null;
+        string? zipDigest = null;
         string? shaUrl = null;
 
         if (doc.RootElement.TryGetProperty("assets", out JsonElement assets))
@@ -92,6 +93,10 @@ public static class CoreUpdateService
                 {
                     zipUrl = url;
                     zipName = name;
+                    if (asset.TryGetProperty("digest", out JsonElement digestEl) && digestEl.ValueKind == JsonValueKind.String)
+                    {
+                        zipDigest = digestEl.GetString();
+                    }
                 }
                 else if (name.EndsWith("windows-amd64.zip.sha256", StringComparison.OrdinalIgnoreCase) ||
                          name.Equals("sha256sum.txt", StringComparison.OrdinalIgnoreCase))
@@ -116,20 +121,25 @@ public static class CoreUpdateService
             byte[] zipBytes = await client.GetByteArrayAsync(zipUrl, ct);
             await File.WriteAllBytesAsync(zipPath, zipBytes, ct);
 
+            string? shaText = null;
             if (!string.IsNullOrWhiteSpace(shaUrl))
             {
                 try
                 {
-                    string shaText = await client.GetStringAsync(shaUrl, ct);
-                    string actualHash = Convert.ToHexString(SHA256.HashData(zipBytes)).ToLowerInvariant();
-                    if (!shaText.Contains(actualHash, StringComparison.OrdinalIgnoreCase))
-                    {
-                        return (false, "Ошибка проверки SHA-256 архива sing-box. Обновление отменено.");
-                    }
+                    shaText = await client.GetStringAsync(shaUrl, ct);
                 }
                 catch
                 {
+                    if (string.IsNullOrWhiteSpace(zipDigest))
+                    {
+                        return (false, "Не удалось скачать файл контрольных сумм SHA-256 sing-box. Обновление отменено.");
+                    }
                 }
+            }
+
+            if (!VerifySha256(zipBytes, zipDigest, shaText, zipName))
+            {
+                return (false, "Ошибка проверки SHA-256 архива sing-box. Обновление отменено.");
             }
 
             onStatus?.Invoke("Распаковка sing-box.exe...");
@@ -149,4 +159,54 @@ public static class CoreUpdateService
             try { Directory.Delete(tempDir, recursive: true); } catch { }
         }
     }
+
+    internal static bool VerifySha256(byte[] data, string? assetDigest, string? shaText, string expectedFileName)
+    {
+        string actualHash = Convert.ToHexString(SHA256.HashData(data)).ToLowerInvariant();
+
+        if (!string.IsNullOrWhiteSpace(assetDigest) &&
+            assetDigest.StartsWith("sha256:", StringComparison.OrdinalIgnoreCase))
+        {
+            string expected = assetDigest["sha256:".Length..].Trim();
+            if (!IsHexSha256(expected) || !string.Equals(actualHash, expected, StringComparison.OrdinalIgnoreCase))
+            {
+                return false;
+            }
+
+            if (string.IsNullOrWhiteSpace(shaText))
+            {
+                return true;
+            }
+        }
+
+        if (string.IsNullOrWhiteSpace(shaText))
+        {
+            return false;
+        }
+
+        string[] lines = shaText.Split(new[] { "\r\n", "\n" }, StringSplitOptions.RemoveEmptyEntries);
+        foreach (string rawLine in lines)
+        {
+            string line = rawLine.Trim();
+            string[] tokens = line.Split(new[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries);
+            if (tokens.Length == 1 && lines.Length == 1 && IsHexSha256(tokens[0]))
+            {
+                return string.Equals(actualHash, tokens[0], StringComparison.OrdinalIgnoreCase);
+            }
+
+            if (tokens.Length >= 2 && IsHexSha256(tokens[0]))
+            {
+                string fileToken = tokens[^1].TrimStart('*');
+                if (string.Equals(Path.GetFileName(fileToken), expectedFileName, StringComparison.OrdinalIgnoreCase))
+                {
+                    return string.Equals(actualHash, tokens[0], StringComparison.OrdinalIgnoreCase);
+                }
+            }
+        }
+
+        return false;
+    }
+
+    private static bool IsHexSha256(string value) =>
+        value.Length == 64 && value.All(Uri.IsHexDigit);
 }

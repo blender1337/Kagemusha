@@ -211,7 +211,7 @@ public sealed partial class CoreRunnerService : IDisposable
             clean.Contains("x509: certificate is valid for", StringComparison.OrdinalIgnoreCase))
         {
             string hint = CompatibilityService.IsZapretRunning()
-                ? "[ПОДСКАЗКА] Ошибка TLS/Reality: либо часть IP этого узла/ключ в подписке устарели (обновите подписку или выберите другой сервер через URL-test), либо сторонний winws.exe ломает рукопожатие на порту 443."
+                ? "[ПОДСКАЗКА] Ошибка TLS/Reality: либо часть IP этого узла/ключ в подписке устарели (обновите подписку или выберите другой сервер через URL-test), либо сторонний winws/winws2 ломает рукопожатие на порту 443."
                 : "[ПОДСКАЗКА] Ошибка TLS/Reality: проверьте актуальность подписки или переключитесь на другой сервер через URL-test.";
             LogReceived?.Invoke(hint);
         }

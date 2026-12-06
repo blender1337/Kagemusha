@@ -32,7 +32,10 @@ public static class NetworkDoctorService
 
             int killedSingBox = KillProcessesByName("sing-box");
             int killedWinws = KillProcessesByName("winws");
-            report.Add($"Завершено зависших процессов: sing-box ({killedSingBox}), winws ({killedWinws})");
+            int killedWinws2 = KillProcessesByName("winws2");
+            ZapretService.StopWinDivertDriverServices();
+            report.Add($"Завершено зависших процессов: sing-box ({killedSingBox}), winws ({killedWinws}), winws2 ({killedWinws2})");
+            report.Add("Служба драйвера WinDivert остановлена (если была активна)");
 
             try
             {

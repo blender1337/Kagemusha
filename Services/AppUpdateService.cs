@@ -14,7 +14,8 @@ public sealed record AppUpdateInfo(
     string ReleaseUrl,
     string? InstallerDownloadUrl,
     string? Sha256Url,
-    string ReleaseNotes);
+    string ReleaseNotes,
+    string? InstallerDigest = null);
 
 public static class AppUpdateService
 {
@@ -49,6 +50,7 @@ public static class AppUpdateService
 
         string? installerUrl = null;
         string? shaUrl = null;
+        string? installerDigest = null;
 
         if (root.TryGetProperty("assets", out JsonElement assets) && assets.ValueKind == JsonValueKind.Array)
         {
@@ -59,6 +61,10 @@ public static class AppUpdateService
                 if (name.Equals("Kagemusha-Setup.exe", StringComparison.OrdinalIgnoreCase))
                 {
                     installerUrl = dl;
+                    if (asset.TryGetProperty("digest", out var digEl) && digEl.ValueKind == JsonValueKind.String)
+                    {
+                        installerDigest = digEl.GetString();
+                    }
                 }
                 else if (name.Equals("sha256sum.txt", StringComparison.OrdinalIgnoreCase))
                 {
@@ -79,7 +85,7 @@ public static class AppUpdateService
             hasUpdate = true;
         }
 
-        return new AppUpdateInfo(hasUpdate, current, latest, releaseUrl, installerUrl, shaUrl, notes);
+        return new AppUpdateInfo(hasUpdate, current, latest, releaseUrl, installerUrl, shaUrl, notes, installerDigest);
     }
 
     public static async Task<bool> DownloadAndRunInstallerAsync(
@@ -102,16 +108,15 @@ public static class AppUpdateService
 
         byte[] exeBytes = await client.GetByteArrayAsync(info.InstallerDownloadUrl, ct);
 
-        if (!string.IsNullOrWhiteSpace(info.Sha256Url))
+        string? shaText = !string.IsNullOrWhiteSpace(info.Sha256Url)
+            ? await client.GetStringAsync(info.Sha256Url, ct)
+            : null;
+
+        if (!CoreUpdateService.VerifySha256(exeBytes, info.InstallerDigest, shaText, "Kagemusha-Setup.exe"))
         {
-            string shaText = await client.GetStringAsync(info.Sha256Url, ct);
-            string actualHash = Convert.ToHexString(SHA256.HashData(exeBytes)).ToLowerInvariant();
-            if (!shaText.Contains(actualHash, StringComparison.OrdinalIgnoreCase))
-            {
-                throw new InvalidOperationException(LocalizationService.Pick(
-                    "Ошибка проверки SHA-256 файла Kagemusha-Setup.exe. Обновление отменено.",
-                    "SHA-256 verification failed for Kagemusha-Setup.exe. Update cancelled."));
-            }
+            throw new InvalidOperationException(LocalizationService.Pick(
+                "Ошибка проверки SHA-256 файла Kagemusha-Setup.exe. Обновление отменено.",
+                "SHA-256 verification failed for Kagemusha-Setup.exe. Update cancelled."));
         }
 
         string tempExe = Path.Combine(Path.GetTempPath(), $"Kagemusha-Setup-{info.LatestVersion}.exe");

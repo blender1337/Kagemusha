@@ -101,7 +101,8 @@ public static partial class SingBoxConfigBuilder
                             ["type"] = "https",
                             ["server"] = dnsIp,
                             ["server_port"] = 443,
-                            ["path"] = "/dns-query"
+                            ["path"] = "/dns-query",
+                            ["detour"] = "direct"
                         }
                         : new Dictionary<string, object?>
                         {
@@ -366,30 +367,80 @@ public static partial class SingBoxConfigBuilder
     {
         RoutingMode mode = settings.Mode;
         var dnsRules = new List<Dictionary<string, object?>>();
+
+        if (settings.EnableAdBlock)
+        {
+            dnsRules.Add(new Dictionary<string, object?>
+            {
+                ["rule_set"] = new[] { "geosite-category-ads-all" },
+                ["action"] = "reject"
+            });
+        }
+
         if (mode == RoutingMode.Global)
         {
             return dnsRules;
         }
 
+        AddDnsMatchRules(dnsRules, activeRules, RuleAction.Block, server: null, action: "reject");
+
         if (mode == RoutingMode.Whitelist && settings.RussianSitesThroughVpn)
         {
+            // Explicit Direct rules take precedence over geosite-ru -> dns-remote.
+            AddDnsMatchRules(dnsRules, activeRules, RuleAction.Direct, server: "dns-local", action: null);
             dnsRules.Add(new Dictionary<string, object?>
             {
                 ["rule_set"] = new[] { "geosite-ru" },
                 ["server"] = "dns-remote"
             });
+            AddDnsMatchRules(dnsRules, activeRules, RuleAction.Proxy, server: "dns-remote", action: null);
+            return dnsRules;
         }
-        else if (mode == RoutingMode.Blacklist && !settings.RussianSitesThroughVpn)
+
+        if (mode == RoutingMode.Blacklist && !settings.RussianSitesThroughVpn)
         {
+            // Explicit Proxy rules take precedence over geosite-ru -> dns-local.
+            AddDnsMatchRules(dnsRules, activeRules, RuleAction.Proxy, server: "dns-remote", action: null);
             dnsRules.Add(new Dictionary<string, object?>
             {
                 ["rule_set"] = new[] { "geosite-ru" },
                 ["server"] = "dns-local"
             });
+            AddDnsMatchRules(dnsRules, activeRules, RuleAction.Direct, server: "dns-local", action: null);
+            return dnsRules;
         }
 
-        RuleAction targetAction = mode == RoutingMode.Whitelist ? RuleAction.Proxy : RuleAction.Direct;
-        string targetDnsServer = mode == RoutingMode.Whitelist ? "dns-remote" : "dns-local";
+        if (mode == RoutingMode.Whitelist)
+        {
+            AddDnsMatchRules(dnsRules, activeRules, RuleAction.Proxy, server: "dns-remote", action: null);
+        }
+        else
+        {
+            AddDnsMatchRules(dnsRules, activeRules, RuleAction.Direct, server: "dns-local", action: null);
+        }
+
+        return dnsRules;
+    }
+
+    private static void AddDnsMatchRules(
+        List<Dictionary<string, object?>> dnsRules,
+        List<RoutingRule> activeRules,
+        RuleAction targetAction,
+        string? server,
+        string? action)
+    {
+        void ApplyTarget(Dictionary<string, object?> entry)
+        {
+            if (!string.IsNullOrEmpty(action))
+            {
+                entry["action"] = action;
+            }
+            else if (!string.IsNullOrEmpty(server))
+            {
+                entry["server"] = server;
+            }
+            dnsRules.Add(entry);
+        }
 
         var suffixes = activeRules
             .Where(r => r.Action == targetAction && r.Type == RuleType.DomainSuffix)
@@ -399,11 +450,7 @@ public static partial class SingBoxConfigBuilder
 
         if (suffixes.Count > 0)
         {
-            dnsRules.Add(new Dictionary<string, object?>
-            {
-                ["domain_suffix"] = suffixes,
-                ["server"] = targetDnsServer
-            });
+            ApplyTarget(new Dictionary<string, object?> { ["domain_suffix"] = suffixes });
         }
 
         var keywords = activeRules
@@ -414,11 +461,7 @@ public static partial class SingBoxConfigBuilder
 
         if (keywords.Count > 0)
         {
-            dnsRules.Add(new Dictionary<string, object?>
-            {
-                ["domain_keyword"] = keywords,
-                ["server"] = targetDnsServer
-            });
+            ApplyTarget(new Dictionary<string, object?> { ["domain_keyword"] = keywords });
         }
 
         var geosites = activeRules
@@ -429,36 +472,29 @@ public static partial class SingBoxConfigBuilder
 
         if (geosites.Count > 0)
         {
-            dnsRules.Add(new Dictionary<string, object?>
-            {
-                ["rule_set"] = geosites,
-                ["server"] = targetDnsServer
-            });
+            ApplyTarget(new Dictionary<string, object?> { ["rule_set"] = geosites });
         }
 
-        var processNames = activeRules
-            .Where(r => r.Action == targetAction && r.Type == RuleType.ProcessName)
-            .SelectMany(r =>
-            {
-                string val = r.Value.Trim();
-                string lower = val.ToLowerInvariant();
-                return string.Equals(val, lower, StringComparison.Ordinal)
-                    ? new[] { val }
-                    : new[] { val, lower };
-            })
-            .Distinct(StringComparer.Ordinal)
-            .ToList();
-
-        if (processNames.Count > 0)
+        if (string.IsNullOrEmpty(action))
         {
-            dnsRules.Add(new Dictionary<string, object?>
-            {
-                ["process_name"] = processNames,
-                ["server"] = targetDnsServer
-            });
-        }
+            var processNames = activeRules
+                .Where(r => r.Action == targetAction && r.Type == RuleType.ProcessName)
+                .SelectMany(r =>
+                {
+                    string val = r.Value.Trim();
+                    string lower = val.ToLowerInvariant();
+                    return string.Equals(val, lower, StringComparison.Ordinal)
+                        ? new[] { val }
+                        : new[] { val, lower };
+                })
+                .Distinct(StringComparer.Ordinal)
+                .ToList();
 
-        return dnsRules;
+            if (processNames.Count > 0)
+            {
+                ApplyTarget(new Dictionary<string, object?> { ["process_name"] = processNames });
+            }
+        }
     }
 
     private static List<Dictionary<string, object?>> BuildRouteRules(AppSettings settings, List<RoutingRule> activeRules)
@@ -510,7 +546,7 @@ public static partial class SingBoxConfigBuilder
         {
             rules.Add(new Dictionary<string, object?>
             {
-                ["process_name"] = new[] { "winws.exe" },
+                ["process_name"] = new[] { "winws.exe", "winws2.exe" },
                 ["outbound"] = "direct"
             });
         }

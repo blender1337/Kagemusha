@@ -41,7 +41,7 @@
     <sys:String x:Key="Str_Grp2Title">2. Network: DNS Shield, WARP Chain &amp; Wi-Fi Profiles (SSID)</sys:String>
     <sys:String x:Key="Str_Grp2Sub">DoH for direct DNS, AdBlock, TUN stack, WireGuard/WARP outbound chaining</sys:String>
     <sys:String x:Key="Str_Grp3Title">3. Zapret &amp; Compatibility (Radmin VPN / Games)</sys:String>
-    <sys:String x:Key="Str_Grp3Sub">winws.exe strategies, Game Filter, IPSet, auto-pause and conflict avoidance</sys:String>
+    <sys:String x:Key="Str_Grp3Sub">winws / winws2 strategies, Game Filter, IPSet, auto-pause and conflict avoidance</sys:String>
     <sys:String x:Key="Str_Grp4Title">4. Interface, Language, HWID &amp; Windows</sys:String>
     <sys:String x:Key="Str_Grp4Sub">Language (RU/EN), accent theme, autostart, hotkeys, tray and device HWID</sys:String>
 
@@ -181,7 +181,7 @@
     <sys:String x:Key="Str_CompatTitle">Radmin VPN &amp; External Zapret Compatibility</sys:String>
     <sys:String x:Key="Str_CompatCheckBtn">Check</sys:String>
     <sys:String x:Key="Str_CompatRadmin">Radmin VPN compatibility (bypass 26.0.0.0/8, LAN and Radmin processes)</sys:String>
-    <sys:String x:Key="Str_CompatZapret">Zapret compatibility (winws.exe direct + soft TUN without strict_route)</sys:String>
+    <sys:String x:Key="Str_CompatZapret">Zapret compatibility (winws / winws2 direct + soft TUN without strict_route)</sys:String>
     <sys:String x:Key="Str_CompatAutoPause">Auto-pause zapret service on VPN connect (and resume on disconnect)</sys:String>
     <sys:String x:Key="Str_ThemeCrimson">Crimson Kagemusha</sys:String>
     <sys:String x:Key="Str_ThemeIndigo">Indigo</sys:String>

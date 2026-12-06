@@ -333,11 +333,11 @@ public sealed class ClashApiService : IDisposable
         try
         {
             string body = await client.GetStringAsync(
-                "http://ip-api.com/json/?fields=status,country,city,query",
+                "https://api.ip.sb/geoip",
                 cancellationToken);
             using JsonDocument doc = JsonDocument.Parse(body);
             JsonElement root = doc.RootElement;
-            string ip = GetStringProp(root, "query", "—");
+            string ip = GetStringProp(root, "ip", "—");
             string country = GetStringProp(root, "country");
             string city = GetStringProp(root, "city");
             string loc = string.Join(", ", new[] { country, city }.Where(s => !string.IsNullOrWhiteSpace(s)));

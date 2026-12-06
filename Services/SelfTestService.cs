@@ -1,5 +1,7 @@
 using System.IO;
+using System.Security.Cryptography;
 using System.Text;
+using System.Text.RegularExpressions;
 using Kagemusha.Models;
 
 namespace Kagemusha.Services;
@@ -11,14 +13,21 @@ public static class SelfTestService
         Console.OutputEncoding = Encoding.UTF8;
         Console.WriteLine("=== Kagemusha v3.0 Self-Test ===");
 
-        // 0. Check app.ico exists
+        // 0. Check app.ico exists in dev tree (skip gracefully when running from published output)
         string icoPath = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "Resources", "app.ico"));
-        if (!File.Exists(icoPath) || new FileInfo(icoPath).Length < 512)
+        if (File.Exists(icoPath))
         {
-            Console.WriteLine($"[FAIL] Missing or empty app.ico at {icoPath}");
-            return 1;
+            if (new FileInfo(icoPath).Length < 512)
+            {
+                Console.WriteLine($"[FAIL] Empty app.ico at {icoPath}");
+                return 1;
+            }
+            Console.WriteLine($"[PASS] Verified custom app.ico ({new FileInfo(icoPath).Length} bytes)");
         }
-        Console.WriteLine($"[PASS] Verified custom app.ico ({new FileInfo(icoPath).Length} bytes)");
+        else
+        {
+            Console.WriteLine("[INFO] Dev tree Resources/app.ico not present (published layout); skipping icon file check");
+        }
 
         // 1. Test HWID generation & ANSI stripping
         if (CoreRunnerService.StripAnsi("\x1B[36mINFO\x1B[0m") != "INFO")
@@ -180,6 +189,17 @@ public static class SelfTestService
                     AutoSelectBest = false,
                     EnableAdBlock = false,
                     Rules = rules
+                }),
+                (Label: "TUN_Blacklist_DnsShield_AdBlock", Settings: new AppSettings
+                {
+                    Mode = RoutingMode.Blacklist,
+                    ConnectionMode = ConnectionMode.Tun,
+                    DnsProvider = DnsProvider.Cloudflare,
+                    EnableDnsShield = true,
+                    EnableAdBlock = true,
+                    CompatZapret = true,
+                    RussianSitesThroughVpn = false,
+                    Rules = rules
                 })
             };
 
@@ -224,6 +244,27 @@ public static class SelfTestService
                     return 1;
                 }
 
+                if (scenario.Settings.CompatZapret &&
+                    !json.Contains("\"winws2.exe\"", StringComparison.Ordinal))
+                {
+                    Console.WriteLine($"[FAIL] CompatZapret scenario missing winws2.exe bypass");
+                    return 1;
+                }
+
+                if (scenario.Settings.EnableDnsShield &&
+                    !json.Contains("\"detour\": \"direct\"", StringComparison.Ordinal))
+                {
+                    Console.WriteLine($"[FAIL] EnableDnsShield scenario missing detour=direct on dns-local");
+                    return 1;
+                }
+
+                if (scenario.Settings.EnableAdBlock &&
+                    !json.Contains("\"action\": \"reject\"", StringComparison.Ordinal))
+                {
+                    Console.WriteLine($"[FAIL] EnableAdBlock scenario missing reject rule");
+                    return 1;
+                }
+
                 await File.WriteAllTextAsync(configPath, json);
 
                 (bool ok, string output) = await runner.CheckConfigAsync(configPath);
@@ -250,7 +291,8 @@ public static class SelfTestService
             }
         }
 
-        using var zapret = new ZapretService(Path.Combine(Path.GetTempPath(), $"kagemusha_ztest_{Guid.NewGuid():N}"));
+        string zapretTempDir = Path.Combine(Path.GetTempPath(), $"kagemusha_ztest_{Guid.NewGuid():N}");
+        using var zapret = new ZapretService(zapretTempDir);
         const string sampleBat = """
             @echo off
             start "zapret: general" /min "%BIN%winws.exe" --wf-tcp=80,443 --wf-udp=443,%GameFilter% ^
@@ -262,12 +304,147 @@ public static class SelfTestService
             !parsedWinwsArgs.Contains("1024-65535", StringComparison.Ordinal) ||
             parsedWinwsArgs.Split("--ipset-exclude=").Length - 1 != 2)
         {
-            Console.WriteLine($"[FAIL] ZapretService .bat parsing failed: {parsedWinwsArgs}");
+            Console.WriteLine($"[FAIL] ZapretService legacy .bat parsing failed: {parsedWinwsArgs}");
             return 1;
         }
-        Console.WriteLine("[PASS] ZapretService parsed .bat strategy & injected per-profile --ipset-exclude");
+        Console.WriteLine("[PASS] ZapretService parsed legacy winws.exe .bat & injected per-profile --ipset-exclude");
 
-        Console.WriteLine("=== All v3.0 Self-Tests Passed ===");
+        const string sampleZapret2Bat = """
+            @echo off
+            start "zapret: general" /min "%BIN%winws2.exe" --wf-tcp-out=80,443,%GameFilterTCP% --wf-udp-out=443,%GameFilterUDP% %YoutubeWSOptions% ^
+            --lua-init=@"%LUA%blobs.lua" ^
+            --template=i ^
+            --ipset-exclude="%LISTS%ipset-exclude.txt" ^
+            --new ^
+            --template=h ^
+            --hostlist-exclude="%LISTS%list-exclude.txt" ^
+            --import=i ^
+            --new ^
+            %YoutubeWSProfile% ^
+            --name="Domain Quic" ^
+            --filter-udp=443 ^
+            --import=h ^
+            --new ^
+            --name="Discord Voice" ^
+            --filter-udp=50000-50100 ^
+            --lua-desync=fake:blob=ACTIVE_DISCORD:repeats=6
+            """;
+        string parsedV2Ws = zapret.BuildWinwsArgumentsFromBat(sampleZapret2Bat, @"C:\data\vpn_exclude.txt", "tcp", "ws-disorder");
+        if (Regex.IsMatch(parsedV2Ws, @"%[A-Za-z0-9_]+%") ||
+            !parsedV2Ws.Contains("blobs.lua", StringComparison.Ordinal) ||
+            !parsedV2Ws.Contains("wssize-compensate.lua", StringComparison.Ordinal) ||
+            parsedV2Ws.Split(@"--ipset-exclude=""C:\data\vpn_exclude.txt""").Length - 1 != 3)
+        {
+            Console.WriteLine($"[FAIL] ZapretService zapret2 .bat parsing (ws-disorder) failed: {parsedV2Ws}");
+            return 1;
+        }
+
+        string parsedV2NoWs = zapret.BuildWinwsArgumentsFromBat(sampleZapret2Bat, @"C:\data\vpn_exclude.txt", "disabled", "disabled");
+        if (Regex.IsMatch(parsedV2NoWs, @"%[A-Za-z0-9_]+%") ||
+            parsedV2NoWs.Contains("wssize-compensate.lua", StringComparison.Ordinal) ||
+            parsedV2NoWs.Split(@"--ipset-exclude=""C:\data\vpn_exclude.txt""").Length - 1 != 2)
+        {
+            Console.WriteLine($"[FAIL] ZapretService zapret2 .bat parsing (disabled) failed: {parsedV2NoWs}");
+            return 1;
+        }
+        Console.WriteLine("[PASS] ZapretService parsed zapret2 winws2.exe .bat (YoutubeWS + template/import without duplicates)");
+
+        await zapret.BuildVpnExcludeIpSetAsync(new[] { new VlessNode { Server = "198.51.100.42", Port = 443 } }, CancellationToken.None);
+        string excludeContent = await File.ReadAllTextAsync(Path.Combine(zapretTempDir, "zapret", "lists", "kagemusha_vpn_exclude.txt"));
+        if (!excludeContent.Contains("198.51.100.42", StringComparison.Ordinal) ||
+            excludeContent.Contains("/24", StringComparison.Ordinal))
+        {
+            Console.WriteLine($"[FAIL] VPN exclude list contains /24 or missing IP: {excludeContent}");
+            return 1;
+        }
+        Console.WriteLine("[PASS] ZapretService writes exact /32 VPN exclusion IPs without /24 overblocking");
+
+        string lockSrc = Path.Combine(zapretTempDir, "WinDivert64.src.sys");
+        string lockDst = Path.Combine(zapretTempDir, "WinDivert64.dst.sys");
+        byte[] sysBytes = Encoding.ASCII.GetBytes("MZ-simulated-windivert-driver-binary");
+        await File.WriteAllBytesAsync(lockSrc, sysBytes);
+        await File.WriteAllBytesAsync(lockDst, sysBytes);
+        using (var exclusiveLock = new FileStream(lockDst, FileMode.Open, FileAccess.Read, FileShare.Read))
+        {
+            ZapretService.CopyFileWithRetry(lockSrc, lockDst);
+        }
+        Console.WriteLine("[PASS] ZapretService.CopyFileWithRetry skipped locked identical WinDivert64.sys cleanly");
+
+        try { Directory.Delete(zapretTempDir, recursive: true); } catch { }
+
+        // 7. Test DPAPI SecretProtector & atomic SettingsService
+        const string secretVal = "vless-super-secret-key-123";
+        string protectedVal = SecretProtector.Protect(secretVal);
+        if (!protectedVal.StartsWith("dpapi:", StringComparison.Ordinal) ||
+            protectedVal.Contains(secretVal, StringComparison.Ordinal) ||
+            SecretProtector.Unprotect(protectedVal) != secretVal ||
+            SecretProtector.Unprotect("legacy-plaintext") != "legacy-plaintext")
+        {
+            Console.WriteLine("[FAIL] SecretProtector DPAPI round-trip or legacy migration failed");
+            return 1;
+        }
+
+        string settingsTempDir = Path.Combine(Path.GetTempPath(), $"kagemusha_stest_{Guid.NewGuid():N}");
+        try
+        {
+            var svc = new SettingsService(settingsTempDir);
+            var orig = new AppSettings
+            {
+                SubscriptionUrl = "https://sub.example.test/secret-token",
+                WarpPrivateKey = "warp-priv-key-xyz",
+                Nodes = new List<VlessNode>
+                {
+                    new() { Name = "Node1", Server = "198.51.100.1", Port = 443, Uuid = "secret-uuid-999" }
+                }
+            };
+            svc.Save(orig);
+
+            if (orig.WarpPrivateKey != "warp-priv-key-xyz" || orig.SubscriptionUrl != "https://sub.example.test/secret-token")
+            {
+                Console.WriteLine("[FAIL] SettingsService.Save mutated in-memory secrets");
+                return 1;
+            }
+
+            string diskJson = await File.ReadAllTextAsync(svc.SettingsFilePath);
+            if (diskJson.Contains("warp-priv-key-xyz", StringComparison.Ordinal) ||
+                diskJson.Contains("secret-token", StringComparison.Ordinal) ||
+                diskJson.Contains("secret-uuid-999", StringComparison.Ordinal))
+            {
+                Console.WriteLine("[FAIL] SettingsService persisted plaintext secrets on disk");
+                return 1;
+            }
+
+            AppSettings reloaded = svc.Load();
+            if (reloaded.WarpPrivateKey != "warp-priv-key-xyz" ||
+                reloaded.SubscriptionUrl != "https://sub.example.test/secret-token" ||
+                reloaded.Nodes.Count != 1 ||
+                reloaded.Nodes[0].Uuid != "secret-uuid-999")
+            {
+                Console.WriteLine("[FAIL] SettingsService.Load failed to decrypt persisted secrets");
+                return 1;
+            }
+            Console.WriteLine("[PASS] SecretProtector DPAPI & atomic SettingsService verified");
+        }
+        finally
+        {
+            try { Directory.Delete(settingsTempDir, recursive: true); } catch { }
+        }
+
+        // 8. Test strict SHA-256 verification helper
+        byte[] sampleBytes = Encoding.UTF8.GetBytes("kagemusha-payload-check");
+        string sampleHex = Convert.ToHexString(SHA256.HashData(sampleBytes)).ToLowerInvariant();
+        if (!CoreUpdateService.VerifySha256(sampleBytes, $"sha256:{sampleHex}", null, "a.zip") ||
+            CoreUpdateService.VerifySha256(sampleBytes, "sha256:" + new string('0', 64), null, "a.zip") ||
+            !CoreUpdateService.VerifySha256(sampleBytes, null, $"{sampleHex}  Kagemusha-Setup.exe\n", "Kagemusha-Setup.exe") ||
+            CoreUpdateService.VerifySha256(sampleBytes, null, $"{sampleHex}  other.exe\n", "Kagemusha-Setup.exe") ||
+            CoreUpdateService.VerifySha256(sampleBytes, null, null, "a.zip"))
+        {
+            Console.WriteLine("[FAIL] CoreUpdateService.VerifySha256 check failed");
+            return 1;
+        }
+        Console.WriteLine("[PASS] Strict SHA-256 verification helper verified");
+
+        Console.WriteLine("=== All v3.0.9 Self-Tests Passed ===");
         return 0;
     }
 }

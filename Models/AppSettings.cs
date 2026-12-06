@@ -85,6 +85,7 @@ public sealed class AppSettings
     public bool ZapretAutoUpdate { get; set; } = true;
     public string ZapretGameFilter { get; set; } = "disabled";
     public string ZapretIpSetMode { get; set; } = "loaded";
+    public string ZapretYoutubeWsMode { get; set; } = "ws-disorder";
     public bool EnableGlobalHotkey { get; set; } = true;
     public bool MinimizeToTray { get; set; } = true;
     public bool SendHwid { get; set; } = true;

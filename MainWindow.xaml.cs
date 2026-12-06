@@ -287,7 +287,7 @@ public partial class MainWindow : Window
         bool zapret = CompatibilityService.IsZapretRunning();
 
         CompatStatusText.Text =
-            $"Radmin VPN: {(radmin ? LocalizationService.Pick("запущен", "running") : LocalizationService.Pick("не обнаружен", "not detected"))}   |   Zapret (winws.exe): {(zapret ? LocalizationService.Pick("запущен", "running") : LocalizationService.Pick("не обнаружен", "not detected"))}";
+            $"Radmin VPN: {(radmin ? LocalizationService.Pick("запущен", "running") : LocalizationService.Pick("не обнаружен", "not detected"))}   |   Zapret (winws / winws2): {(zapret ? LocalizationService.Pick("запущен", "running") : LocalizationService.Pick("не обнаружен", "not detected"))}";
 
         var messages = new List<string>();
         if (radmin)
@@ -302,12 +302,12 @@ public partial class MainWindow : Window
             if (_settings.ConnectionMode == ConnectionMode.Tun)
             {
                 messages.Add(_settings.CompatZapret
-                    ? LocalizationService.Pick("Zapret (winws.exe) запущен: для полной изоляции от WinDivert используйте режим «Системный прокси» или отключите пересекающиеся домены.", "Zapret (winws.exe) is running: for full isolation from WinDivert, use System Proxy mode or disable overlapping domains.")
-                    : LocalizationService.Pick("Zapret (winws.exe) запущен: включите совместимость в Настройках или переключитесь на «Системный прокси».", "Zapret (winws.exe) is running: enable compatibility in Settings or switch to System Proxy."));
+                    ? LocalizationService.Pick("Zapret (winws / winws2) запущен: для полной изоляции от WinDivert используйте режим «Системный прокси» или отключите пересекающиеся домены.", "Zapret (winws / winws2) is running: for full isolation from WinDivert, use System Proxy mode or disable overlapping domains.")
+                    : LocalizationService.Pick("Zapret (winws / winws2) запущен: включите совместимость в Настройках или переключитесь на «Системный прокси».", "Zapret (winws / winws2) is running: enable compatibility in Settings or switch to System Proxy."));
             }
             else
             {
-                messages.Add(LocalizationService.Pick("Zapret (winws.exe) запущен: режим «Системный прокси» работает без конфликта драйверов.", "Zapret (winws.exe) is running: System Proxy mode works without driver conflicts."));
+                messages.Add(LocalizationService.Pick("Zapret (winws / winws2) запущен: режим «Системный прокси» работает без конфликта драйверов.", "Zapret (winws / winws2) is running: System Proxy mode works without driver conflicts."));
             }
         }
 
@@ -645,7 +645,8 @@ public partial class MainWindow : Window
                 _settings.ZapretStrategy,
                 _allNodes,
                 _settings.ZapretGameFilter,
-                msg => Dispatcher.BeginInvoke(() => AppendLog(msg)));
+                msg => Dispatcher.BeginInvoke(() => AppendLog(msg)),
+                youtubeWsMode: _settings.ZapretYoutubeWsMode);
         }
         VlessNode? node = GetSelectedNode();
         if (node == null)
@@ -2556,6 +2557,10 @@ public partial class MainWindow : Window
 
     private void CleanupResources()
     {
+        if (Application.Current is App app)
+        {
+            app.IsCleanShutdown = true;
+        }
         _coreRunner.LogReceived -= OnCoreLogReceived;
         _coreRunner.FatalErrorOccurred -= OnCoreFatalError;
         _coreRunner.StateChanged -= OnCoreStateChanged;
@@ -2609,6 +2614,16 @@ public partial class MainWindow : Window
             if (string.Equals(item.Tag?.ToString(), currentIpSet, StringComparison.OrdinalIgnoreCase))
             {
                 ZapretIpSetCombo.SelectedItem = item;
+                break;
+            }
+        }
+
+        string ytWsMode = string.IsNullOrWhiteSpace(_settings.ZapretYoutubeWsMode) ? "ws-disorder" : _settings.ZapretYoutubeWsMode;
+        foreach (ComboBoxItem item in ZapretYoutubeWsCombo.Items)
+        {
+            if (string.Equals(item.Tag?.ToString(), ytWsMode, StringComparison.OrdinalIgnoreCase))
+            {
+                ZapretYoutubeWsCombo.SelectedItem = item;
                 break;
             }
         }
@@ -2676,7 +2691,8 @@ public partial class MainWindow : Window
                 string best = await _zapretService.FindOptimalStrategyAsync(
                     _allNodes,
                     _settings.ZapretGameFilter,
-                    msg => Dispatcher.BeginInvoke(() => AppendLog(msg)));
+                    msg => Dispatcher.BeginInvoke(() => AppendLog(msg)),
+                    youtubeWsMode: _settings.ZapretYoutubeWsMode);
                 _settings.ZapretStrategy = best;
                 PersistSettings();
                 verifyWorking = false;
@@ -2686,7 +2702,8 @@ public partial class MainWindow : Window
                 _settings.ZapretStrategy,
                 _allNodes,
                 _settings.ZapretGameFilter,
-                msg => Dispatcher.BeginInvoke(() => AppendLog(msg)));
+                msg => Dispatcher.BeginInvoke(() => AppendLog(msg)),
+                youtubeWsMode: _settings.ZapretYoutubeWsMode);
 
             if (verifyWorking && !_coreRunner.IsRunning)
             {
@@ -2699,14 +2716,16 @@ public partial class MainWindow : Window
                     string best = await _zapretService.FindOptimalStrategyAsync(
                         _allNodes,
                         _settings.ZapretGameFilter,
-                        msg => Dispatcher.BeginInvoke(() => AppendLog(msg)));
+                        msg => Dispatcher.BeginInvoke(() => AppendLog(msg)),
+                        youtubeWsMode: _settings.ZapretYoutubeWsMode);
                     _settings.ZapretStrategy = best;
                     PersistSettings();
                     await _zapretService.StartAsync(
                         best,
                         _allNodes,
                         _settings.ZapretGameFilter,
-                        msg => Dispatcher.BeginInvoke(() => AppendLog(msg)));
+                        msg => Dispatcher.BeginInvoke(() => AppendLog(msg)),
+                        youtubeWsMode: _settings.ZapretYoutubeWsMode);
                 }
             }
 
@@ -2767,7 +2786,8 @@ public partial class MainWindow : Window
             string best = await _zapretService.FindOptimalStrategyAsync(
                 _allNodes,
                 _settings.ZapretGameFilter,
-                msg => Dispatcher.BeginInvoke(() => AppendLog(msg)));
+                msg => Dispatcher.BeginInvoke(() => AppendLog(msg)),
+                youtubeWsMode: _settings.ZapretYoutubeWsMode);
             _settings.ZapretStrategy = best;
             _settings.ZapretEnabled = true;
             PersistSettings();
@@ -2775,7 +2795,8 @@ public partial class MainWindow : Window
                 best,
                 _allNodes,
                 _settings.ZapretGameFilter,
-                msg => Dispatcher.BeginInvoke(() => AppendLog(msg)));
+                msg => Dispatcher.BeginInvoke(() => AppendLog(msg)),
+                youtubeWsMode: _settings.ZapretYoutubeWsMode);
             RefreshZapretUi();
             NotifyTray("Kagemusha — Zapret", $"Выбрана стратегия «{best}»");
         }
@@ -2794,26 +2815,52 @@ public partial class MainWindow : Window
     private async void ZapretUpdate_Click(object sender, RoutedEventArgs e)
     {
         ZapretUpdateButton.IsEnabled = false;
+        ZapretSettingsVersionText.Text = LocalizationService.Pick("Обновление...", "Updating...");
         try
         {
             (bool updated, string version) = await _zapretService.EnsureUpdatedAsync(
                 msg => Dispatcher.BeginInvoke(() => AppendLog(msg)));
-            AppendLog(updated
-                ? $"[Zapret] Обновлено до {version}."
-                : $"[Zapret] Уже установлена актуальная версия {version}.");
+            string statusMsg = updated
+                ? LocalizationService.Pick($"Zapret обновлён до {version}.", $"Zapret updated to {version}.")
+                : LocalizationService.Pick($"Уже установлена актуальная версия {version}.", $"Already up to date: {version}.");
+            AppendLog($"[Zapret] {statusMsg}");
             RefreshZapretUi();
             if (_settings.ZapretEnabled && !_zapretService.IsRunning)
             {
                 await EnableZapretAsync(autoPickIfEmpty: true);
             }
+            MessageBox.Show(statusMsg, "Kagemusha — Zapret", MessageBoxButton.OK, MessageBoxImage.Information);
         }
         catch (Exception ex)
         {
             AppendLog($"[Zapret] Ошибка обновления: {ex.Message}");
+            RefreshZapretUi();
+            MessageBox.Show(
+                LocalizationService.Pick(
+                    $"Ошибка обновления Zapret:\n{ex.Message}",
+                    $"Zapret update failed:\n{ex.Message}"),
+                "Kagemusha — Zapret",
+                MessageBoxButton.OK,
+                MessageBoxImage.Error);
         }
         finally
         {
             ZapretUpdateButton.IsEnabled = true;
+        }
+    }
+
+    private async void ZapretYoutubeWsCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_isInitializing || ZapretYoutubeWsCombo.SelectedItem is not ComboBoxItem item)
+        {
+            return;
+        }
+
+        _settings.ZapretYoutubeWsMode = item.Tag?.ToString() ?? "ws-disorder";
+        PersistSettings();
+        if (_settings.ZapretEnabled)
+        {
+            await EnableZapretAsync(autoPickIfEmpty: false);
         }
     }
 
@@ -3252,29 +3299,37 @@ public partial class MainWindow : Window
         {
             bool extWinws = false;
             string ownBaseDir = AppContext.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
-            foreach (Process p in Process.GetProcessesByName("winws"))
+            foreach (string procName in new[] { "winws", "winws2" })
             {
-                try
+                foreach (Process p in Process.GetProcessesByName(procName))
                 {
-                    string? path = p.MainModule?.FileName;
-                    if (string.IsNullOrWhiteSpace(path) ||
-                        !path.StartsWith(ownBaseDir, StringComparison.OrdinalIgnoreCase))
+                    try
                     {
-                        extWinws = true;
-                        break;
+                        string? path = p.MainModule?.FileName;
+                        if (string.IsNullOrWhiteSpace(path) ||
+                            !path.StartsWith(ownBaseDir, StringComparison.OrdinalIgnoreCase))
+                        {
+                            extWinws = true;
+                            break;
+                        }
+                    }
+                    catch
+                    {
+                        if (!_zapretService.IsRunning)
+                        {
+                            extWinws = true;
+                            break;
+                        }
+                    }
+                    finally
+                    {
+                        p.Dispose();
                     }
                 }
-                catch
+
+                if (extWinws)
                 {
-                    if (!_zapretService.IsRunning)
-                    {
-                        extWinws = true;
-                        break;
-                    }
-                }
-                finally
-                {
-                    p.Dispose();
+                    break;
                 }
             }
 

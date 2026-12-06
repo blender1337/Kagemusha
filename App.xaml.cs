@@ -14,6 +14,7 @@ public partial class App : Application
     private EventWaitHandle? _showWindowEvent;
     private bool _isShuttingDown;
 
+    public bool IsCleanShutdown { get; set; }
     public CoreRunnerService CoreRunner { get; } = new();
 
     protected override async void OnStartup(StartupEventArgs e)
@@ -65,11 +66,14 @@ public partial class App : Application
             handlingException = true;
             try
             {
-                KillSwitchService.Disable();
+                bool killSwitchActive = KillSwitchService.IsEngaged;
                 SystemProxyService.Disable();
                 CoreRunner.Dispose();
+                string extra = killSwitchActive
+                    ? "\n\nKill Switch остался активным для защиты трафика. Сбросить правила можно в Настройках («Починить интернет» / «Сбросить правило»)."
+                    : string.Empty;
                 MessageBox.Show(
-                    $"Неожиданная ошибка:\n{args.Exception.Message}",
+                    $"Неожиданная ошибка:\n{args.Exception.Message}{extra}",
                     "Kagemusha",
                     MessageBoxButton.OK,
                     MessageBoxImage.Error);
@@ -86,7 +90,10 @@ public partial class App : Application
             _showWindowEvent?.Set();
             _showWindowEvent?.Dispose();
             _instanceMutex?.Dispose();
-            KillSwitchService.Disable();
+            if (IsCleanShutdown || !KillSwitchService.IsEngaged)
+            {
+                KillSwitchService.Disable();
+            }
             SystemProxyService.Disable();
             CoreRunner.Dispose();
         };

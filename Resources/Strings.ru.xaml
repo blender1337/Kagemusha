@@ -41,7 +41,7 @@
     <sys:String x:Key="Str_Grp2Title">2. Сеть: DNS-щит, цепочка WARP и профили Wi-Fi (SSID)</sys:String>
     <sys:String x:Key="Str_Grp2Sub">DoH для direct-трафика, AdBlock, стек TUN, выход через WireGuard/WARP</sys:String>
     <sys:String x:Key="Str_Grp3Title">3. Zapret и совместимость с Radmin VPN / играми</sys:String>
-    <sys:String x:Key="Str_Grp3Sub">Стратегии winws.exe, Game Filter, IPSet, авто-пауза и обход конфликтов</sys:String>
+    <sys:String x:Key="Str_Grp3Sub">Стратегии winws / winws2, Game Filter, IPSet, авто-пауза и обход конфликтов</sys:String>
     <sys:String x:Key="Str_Grp4Title">4. Интерфейс, язык, HWID и система Windows</sys:String>
     <sys:String x:Key="Str_Grp4Sub">Язык (RU/EN), цветовая тема, автозапуск, хоткеи, трей и идентификатор устройства</sys:String>
 
@@ -181,7 +181,7 @@
     <sys:String x:Key="Str_CompatTitle">Совместимость с Radmin VPN и внешним zapret</sys:String>
     <sys:String x:Key="Str_CompatCheckBtn">Проверить</sys:String>
     <sys:String x:Key="Str_CompatRadmin">Совместимость с Radmin VPN (исключить сеть 26.0.0.0/8, LAN и процессы Radmin)</sys:String>
-    <sys:String x:Key="Str_CompatZapret">Совместимость с Zapret (winws.exe напрямую + мягкий TUN без strict_route)</sys:String>
+    <sys:String x:Key="Str_CompatZapret">Совместимость с Zapret (winws / winws2 напрямую + мягкий TUN без strict_route)</sys:String>
     <sys:String x:Key="Str_CompatAutoPause">Авто-пауза службы zapret при подключении VPN (и автозапуск обратно при отключении)</sys:String>
     <sys:String x:Key="Str_ThemeCrimson">Алый Kagemusha</sys:String>
     <sys:String x:Key="Str_ThemeIndigo">Индиго</sys:String>

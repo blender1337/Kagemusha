@@ -1520,6 +1520,20 @@
                                 </StackPanel>
                             </Grid>
 
+                            <Grid Margin="0,0,0,10">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="YouTube WS (zapret2):" FontSize="12.5" Foreground="#D1D5DB" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                                <ComboBox x:Name="ZapretYoutubeWsCombo" Grid.Column="1" SelectionChanged="ZapretYoutubeWsCombo_SelectionChanged">
+                                    <ComboBoxItem Content="ws-disorder (по умолчанию)" Tag="ws-disorder"/>
+                                    <ComboBoxItem Content="ws-disorder2" Tag="ws-disorder2"/>
+                                    <ComboBoxItem Content="ws-fake" Tag="ws-fake"/>
+                                    <ComboBoxItem Content="Выключен (меньше нагрузка CPU)" Tag="disabled"/>
+                                </ComboBox>
+                            </Grid>
+
                             <WrapPanel Orientation="Horizontal" Margin="0,0,0,10">
                                 <TextBlock Text="{DynamicResource Str_ZapretLists}" FontSize="12" Foreground="#9CA3AF" VerticalAlignment="Center" Margin="0,0,8,0"/>
                                 <Button Content="list-general-user.txt" Style="{StaticResource GhostButton}" Margin="0,0,6,0" Tag="list-general-user.txt" Click="ZapretOpenList_Click"/>
@@ -1540,7 +1554,7 @@
                                 <Button Content="{DynamicResource Str_CompatCheckBtn}" Style="{StaticResource GhostButton}" HorizontalAlignment="Right" Click="RefreshCompatStatus_Click"/>
                             </Grid>
                             <TextBlock x:Name="CompatStatusText"
-                                       Text="Radmin VPN / Zapret (winws.exe)"
+                                       Text="Radmin VPN / Zapret (winws / winws2)"
                                        FontSize="12"
                                        Foreground="#38BDF8"
                                        Margin="0,0,0,12"/>

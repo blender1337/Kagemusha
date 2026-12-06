@@ -7,7 +7,7 @@ public static class CompatibilityService
 {
     private static string? _pausedServiceName;
 
-    public static bool IsZapretRunning() => IsAnyProcessRunning("winws");
+    public static bool IsZapretRunning() => IsAnyProcessRunning("winws", "winws2");
 
     public static bool IsRadminRunning() =>
         IsAnyProcessRunning("RvControlSvc", "RvRvpnGui");
@@ -29,7 +29,8 @@ public static class CompatibilityService
                     using RegistryKey? svc = servicesKey.OpenSubKey(subKeyName);
                     string? imagePath = svc?.GetValue("ImagePath")?.ToString();
                     if (!string.IsNullOrWhiteSpace(imagePath) &&
-                        imagePath.Contains("winws.exe", StringComparison.OrdinalIgnoreCase))
+                        (imagePath.Contains("winws.exe", StringComparison.OrdinalIgnoreCase) ||
+                         imagePath.Contains("winws2.exe", StringComparison.OrdinalIgnoreCase)))
                     {
                         return subKeyName;
                     }
